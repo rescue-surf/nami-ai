@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NAMI AI — 使い方ガイド</title>
+<style>
+:root {
+  --bg:#08121f; --bg2:#0c1c30; --bg3:#0f2340; --bg4:#142c4e;
+  --accent:#00b4d8; --accent2:#48cae4; --accent3:#90e0ef;
+  --txt:#d4eeff; --txt2:#7aaac4; --txt3:#3d6880;
+  --good:#059669; --fair:#d97706; --poor:#dc2626; --purple:#7c3aed;
+  --r:14px; --rs:8px;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{
+  font-family:-apple-system,'Hiragino Sans','Yu Gothic UI','Noto Sans JP',sans-serif;
+  background:var(--bg); color:var(--txt);
+  font-size:14px; line-height:1.6;
+}
+
+/* ── NAV ── */
+nav{
+  position:sticky;top:0;z-index:100;
+  background:rgba(8,18,31,.95); backdrop-filter:blur(16px);
+  border-bottom:1px solid rgba(0,180,216,.15);
+  padding:12px 20px; display:flex; align-items:center; gap:10px;
+}
+.nav-logo{font-size:18px;font-weight:800;background:linear-gradient(90deg,#00b4d8,#90e0ef);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.nav-back{
+  margin-left:auto; font-size:12px; font-weight:700;
+  color:var(--accent2); text-decoration:none;
+  background:var(--bg3); border:1px solid rgba(0,180,216,.2);
+  padding:5px 12px; border-radius:20px;
+}
+.nav-back:hover{background:var(--bg4);}
+
+/* ── HERO ── */
+.guide-hero{
+  padding:32px 20px 24px;
+  background:linear-gradient(180deg,rgba(0,180,216,.08) 0%,transparent 100%);
+  text-align:center;
+  border-bottom:1px solid rgba(0,180,216,.1);
+}
+.guide-hero h1{font-size:22px;font-weight:900;margin-bottom:8px;}
+.guide-hero p{font-size:13px;color:var(--txt2);line-height:1.7;max-width:400px;margin:0 auto 16px;}
+.guide-hero-tags{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;}
+.htag{font-size:11px;padding:3px 10px;border-radius:20px;background:var(--bg3);border:1px solid rgba(255,255,255,.08);}
+
+/* ── TOC ── */
+.toc{
+  margin:20px; background:var(--bg3); border-radius:var(--r);
+  border:1px solid rgba(0,180,216,.1); overflow:hidden;
+}
+.toc-title{padding:12px 16px;font-size:12px;font-weight:700;color:var(--txt2);background:var(--bg4);border-bottom:1px solid rgba(255,255,255,.05);}
+.toc-list{list-style:none;padding:8px 0;}
+.toc-list li a{
+  display:flex;align-items:center;gap:10px;
+  padding:8px 16px; font-size:13px; color:var(--txt2);
+  text-decoration:none; transition:all .15s;
+}
+.toc-list li a:hover{background:var(--bg4);color:var(--txt);}
+.toc-num{font-size:10px;font-weight:800;width:20px;height:20px;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+
+/* ── SECTION ── */
+.guide-section{padding:0 20px 8px;}
+.section-anchor{display:block;height:1px;margin-top:-1px;}
+.section-card{
+  background:var(--bg3); border-radius:var(--r);
+  overflow:hidden; margin-bottom:16px;
+}
+.section-header{
+  padding:14px 16px; background:var(--bg4);
+  display:flex;align-items:center;gap:10px;
+  border-bottom:1px solid rgba(255,255,255,.05);
+}
+.section-icon{font-size:22px;}
+.section-header h2{font-size:15px;font-weight:800;}
+.section-body{padding:16px;}
+.section-body p{font-size:13px;color:var(--txt2);margin-bottom:12px;line-height:1.75;}
+.section-body p:last-child{margin-bottom:0;}
+.section-body strong{color:var(--txt);}
+
+/* ── STEP CARDS ── */
+.steps{display:flex;flex-direction:column;gap:10px;}
+.step{display:flex;gap:12px;align-items:flex-start;}
+.step-num{
+  flex-shrink:0;width:28px;height:28px;border-radius:50%;
+  background:var(--accent);color:#fff;font-size:12px;font-weight:800;
+  display:flex;align-items:center;justify-content:center;margin-top:1px;
+}
+.step-content{}
+.step-title{font-size:13px;font-weight:700;margin-bottom:3px;}
+.step-desc{font-size:12px;color:var(--txt2);line-height:1.65;}
+
+/* ── INDICATOR CARDS ── */
+.indicator-grid{display:flex;flex-direction:column;gap:10px;}
+.ind-card{
+  background:var(--bg4); border-radius:var(--rs); padding:12px 14px;
+  border-left:3px solid var(--accent);
+}
+.ind-top{display:flex;align-items:center;gap:8px;margin-bottom:6px;}
+.ind-icon{font-size:18px;}
+.ind-name{font-size:13px;font-weight:800;}
+.ind-badge{font-size:10px;padding:1px 6px;border-radius:20px;background:rgba(0,180,216,.15);color:var(--accent2);border:1px solid rgba(0,180,216,.2);margin-left:auto;}
+.ind-desc{font-size:12px;color:var(--txt2);line-height:1.7;margin-bottom:8px;}
+.ind-example{
+  background:var(--bg); border-radius:6px; padding:8px 10px;
+  font-size:11px; display:flex; flex-direction:column; gap:4px;
+}
+.ind-ex-row{display:flex;align-items:center;gap:8px;}
+.ind-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+.dot-good{background:#34d399;} .dot-fair{background:#fbbf24;} .dot-poor{background:#f87171;} .dot-purple{background:#a78bfa;}
+
+/* ── SCORE VISUAL ── */
+.score-demo{
+  background:var(--bg); border-radius:var(--rs); padding:14px;
+  display:flex; gap:12px; align-items:center; margin-bottom:10px;
+}
+.score-circle{
+  width:56px;height:56px;border-radius:50%;flex-shrink:0;
+  border:3px solid; display:flex;align-items:center;justify-content:center;
+  font-size:18px;font-weight:900;
+}
+.score-desc{}
+.score-desc-title{font-size:12px;font-weight:700;margin-bottom:3px;}
+.score-desc-text{font-size:11px;color:var(--txt2);line-height:1.5;}
+.sc-ex  {border-color:#a78bfa;color:#a78bfa;}
+.sc-good{border-color:#34d399;color:#34d399;}
+.sc-fair{border-color:#fbbf24;color:#fbbf24;}
+.sc-poor{border-color:#f87171;color:#f87171;}
+
+/* ── WIND VISUAL ── */
+.wind-demo{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;}
+.wind-card{background:var(--bg);border-radius:var(--rs);padding:10px;text-align:center;}
+.wind-arrow-demo{font-size:28px;margin-bottom:4px;}
+.wind-label{font-size:11px;font-weight:700;margin-bottom:3px;}
+.wind-sub{font-size:10px;color:var(--txt2);}
+
+/* ── LEVEL BADGE ── */
+.level-grid{display:flex;flex-direction:column;gap:8px;}
+.level-row{display:flex;align-items:flex-start;gap:10px;padding:10px;background:var(--bg4);border-radius:var(--rs);}
+.level-badge{
+  flex-shrink:0;font-size:10px;font-weight:800;padding:3px 8px;border-radius:20px;margin-top:1px;
+}
+.lb-beg{background:rgba(5,150,105,.2);color:#34d399;border:1px solid rgba(5,150,105,.3);}
+.lb-mid{background:rgba(217,119,6,.2);color:#fbbf24;border:1px solid rgba(217,119,6,.3);}
+.lb-adv{background:rgba(124,58,237,.2);color:#a78bfa;border:1px solid rgba(124,58,237,.3);}
+.level-text{}
+.level-title{font-size:12px;font-weight:700;margin-bottom:3px;}
+.level-desc{font-size:11px;color:var(--txt2);line-height:1.5;}
+
+/* ── FAQ ── */
+.faq-list{display:flex;flex-direction:column;gap:8px;}
+.faq-item{background:var(--bg4);border-radius:var(--rs);overflow:hidden;}
+.faq-q{
+  width:100%;text-align:left;padding:12px 14px;
+  background:none;border:none;color:var(--txt);font-size:13px;font-weight:700;
+  cursor:pointer;display:flex;align-items:flex-start;gap:8px;
+}
+.faq-q-icon{color:var(--accent2);font-weight:900;flex-shrink:0;}
+.faq-a{padding:0 14px 12px 32px;font-size:12px;color:var(--txt2);line-height:1.7;display:none;}
+.faq-item.open .faq-a{display:block;}
+
+/* ── PWA INSTALL ── */
+.install-card{
+  background:linear-gradient(135deg,rgba(0,180,216,.12),rgba(124,58,237,.08));
+  border:1px solid rgba(0,180,216,.2); border-radius:var(--r);
+  padding:16px; margin-bottom:12px;
+}
+.install-os{font-size:11px;font-weight:700;color:var(--txt3);text-transform:uppercase;letter-spacing:1px;margin-bottom:10px;}
+
+/* ── DATA SOURCE ── */
+.source-table{width:100%;border-collapse:collapse;}
+.source-table th,.source-table td{padding:8px 10px;font-size:11px;border-bottom:1px solid rgba(255,255,255,.05);text-align:left;}
+.source-table th{color:var(--txt3);font-weight:700;text-transform:uppercase;letter-spacing:.5px;}
+.source-table td{color:var(--txt2);}
+.badge-jma{background:rgba(5,150,105,.2);color:#34d399;border:1px solid rgba(5,150,105,.3);padding:1px 6px;border-radius:4px;font-size:10px;font-weight:700;}
+.badge-ai{background:rgba(0,180,216,.12);color:var(--accent2);border:1px solid rgba(0,180,216,.2);padding:1px 6px;border-radius:4px;font-size:10px;font-weight:700;}
+
+/* ── TIP ── */
+.tip{
+  display:flex;gap:10px;padding:10px 12px;
+  background:rgba(0,180,216,.07); border-left:3px solid var(--accent);
+  border-radius:0 var(--rs) var(--rs) 0; margin-top:10px; font-size:12px;
+}
+.tip-icon{font-size:16px;flex-shrink:0;}
+.tip-text{color:var(--txt2);line-height:1.65;}
+.tip-text strong{color:var(--txt);}
+
+/* ── FOOTER ── */
+footer{text-align:center;padding:32px 20px;color:var(--txt3);font-size:11px;line-height:1.8;}
+footer a{color:var(--txt2);}
+
+.divider{height:1px;background:rgba(255,255,255,.05);margin:4px 20px 20px;}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">NAMI AI</div>
+  <span style="font-size:11px;color:var(--txt3);">使い方ガイド</span>
+  <a class="nav-back" href="nami_ai.html">← アプリに戻る</a>
+</nav>
+
+<!-- HERO -->
+<div class="guide-hero">
+  <div style="font-size:40px;margin-bottom:12px;">🌊</div>
+  <h1>NAMI AI 使い方ガイド</h1>
+  <p>湘南の波をAIで予測するアプリです。このガイドを読めば、サーフィン初心者でもアプリを使いこなせます。専門用語はできるだけわかりやすく説明しています。</p>
+  <div class="guide-hero-tags">
+    <span class="htag">📍 湘南6スポット対応</span>
+    <span class="htag">🤖 AI波予測</span>
+    <span class="htag">📡 気象庁データ連携</span>
+    <span class="htag">📅 3日間予報</span>
+  </div>
+</div>
+
+<!-- TOC -->
+<div class="toc">
+  <div class="toc-title">📋 目次</div>
+  <ul class="toc-list">
+    <li><a href="#sec1"><span class="toc-num">1</span>アプリの画面構成</a></li>
+    <li><a href="#sec2"><span class="toc-num">2</span>スポットを地図で選ぶ</a></li>
+    <li><a href="#sec3"><span class="toc-num">3</span>スコアと総評の見方</a></li>
+    <li><a href="#sec4"><span class="toc-num">4</span>3日間予報の切り替え方</a></li>
+    <li><a href="#sec5"><span class="toc-num">5</span>各データのやさしい解説</a></li>
+    <li><a href="#sec6"><span class="toc-num">6</span>レベル別おすすめの見方</a></li>
+    <li><a href="#sec7"><span class="toc-num">7</span>データの信頼度について</a></li>
+    <li><a href="#sec8"><span class="toc-num">8</span>よくある質問</a></li>
+    <li><a href="#sec9"><span class="toc-num">9</span>ホーム画面に追加する方法</a></li>
+  </ul>
+</div>
+
+<!-- 1. 画面構成 -->
+<div class="section-anchor" id="sec1"></div>
+<div class="guide-section">
+  <div class="section-card">
+    <div class="section-header">
+      <div class="section-icon">📱</div>
+      <h2>1. アプリの画面構成</h2>
+    </div>
+    <div class="section-body">
+      <p>アプリを開くと、上から順にこのような画面が表示されます。</p>
+      <div class="steps">
+        <div class="step">
+          <div class="step-num">①</div>
+          <div class="step-content">
+            <div class="step-title">🗺️ スポットマップ</div>
+            <div class="step-desc">湘南エリアの地図。カラフルなマーカーが各サーフスポットを示しています。タップすると詳細が見られます。</div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">②</div>
+          <div class="step-content">
+            <div class="step-title">🗾 湘南エリア総評</div>
+            <div class="step-desc">湘南全体の明日の波コンディションのまとめと、初級・中級・上級者それぞれへのおすすめスポットランキング。</div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">③</div>
+          <div class="step-content">
+            <div class="step-title">📋 スポット総評</div>
+            <div class="step-desc">選択したスポットの今日の状況・明日の予報・おすすめ度を文章で解説。</div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">④</div>
+          <div class="step-content">
+            <div class="step-title">⏱ 3時間ごとの予報</div>
+            <div class="step-desc">朝4時から夜7時まで、3時間ごとの波の変化を横スクロールで確認できます。</div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">⑤</div>
+          <div class="step-content">
+            <div class="step-title">📊 詳細データ＆ML分析</div>
+            <div class="step-desc">選んだ時間帯の全指標（波のサイズ・形・風・潮など）と、AIがそのスコアをつけた理由の説明。</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 2. スポット選択 -->
+<div class="section-anchor" id="sec2"></div>
+<div class="guide-section">
+  <div class="section-card">
+    <div class="section-header">
+      <div class="section-icon">🗺️</div>
+      <h2>2. スポットを地図で選ぶ</h2>
+    </div>
+    <div class="section-body">
+      <p>地図上に色付きのマーカーが表示されています。<strong>マーカーの色が波のコンディションを表しています。</strong></p>
+      <div class="ind-example" style="margin-bottom:12px;">
+        <div class="ind-ex-row"><div class="ind-dot" style="background:#a78bfa;"></div><span style="color:#c4b5fd;font-weight:700;">紫：グレート</span>　スコア85以上。最高の波！</div>
+        <div class="ind-ex-row"><div class="ind-dot dot-good"></div><span style="color:#34d399;font-weight:700;">緑：グッド</span>　　スコア70〜84。十分楽しめる。</div>
+        <div class="ind-ex-row"><div class="ind-dot dot-fair"></div><span style="color:#fbbf24;font-weight:700;">黄：まずまず</span>　スコア55〜69。それなりに楽しめる。</div>
+        <div class="ind-ex-row"><div class="ind-dot dot-poor"></div><span style="color:#f87171;font-weight:700;">赤：イマイチ</span>　スコア54以下。今日は厳しいかも。</div>
+      </div>
+      <div class="steps">
+        <div class="step">
+          <div class="step-num">1</div>
+          <div class="step-content">
+            <div class="step-title">見たいスポットのマーカーをタップ</div>
+            <div class="step-desc">波の高さとスコアを表示したバブルが出ます。</div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">2</div>
+          <div class="step-content">
+            <div class="step-title">「このスポットを選択 →」をタップ</div>
+            <div class="step-desc">そのスポットの詳細予報に画面が切り替わります。</div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">3</div>
+          <div class="step-content">
+            <div class="step-title">「地図 / リスト」で表示切り替えも可能</div>
+            <div class="step-desc">地図が苦手な方はリスト表示でスポット名をタップして選択できます。</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 3. スコアと総評 -->
+<div class="section-anchor" id="sec3"></div>
+<div class="guide-section">
+  <div class="section-card">
+    <div class="section-header">
+      <div class="section-icon">⭐</div>
+      <h2>3. スコアと総評の見方</h2>
+    </div>
+    <div class="section-body">
+      <p><strong>スコア（0〜100点）</strong>は、そのスポット・その時間帯の波のコンディションの総合評価です。波のサイズ・風・潮の流れなどをAIが総合的に判断して算出します。</p>
+      <div class="score-demo">
+        <div class="score-circle sc-ex">90</div>
+        <div class="score-desc">
+          <div class="score-desc-title" style="color:#a78bfa">グレート（85〜100）</div>
+          <div class="score-desc-text">最高のコンディション！ベテランも大満足できる波。このスコアの日を狙おう。</div>
+        </div>
+      </div>
+      <div class="score-demo">
+        <div class="score-circle sc-good">78</div>
+        <div class="score-desc">
+          <div class="score-desc-title" style="color:#34d399">グッド（70〜84）</div>
+          <div class="score-desc-text">十分楽しめる波。中〜上級者はもちろん、初心者も楽しめる。</div>
+        </div>
+      </div>
+      <div class="score-demo">
+        <div class="score-circle sc-fair">62</div>
+        <div class="score-desc">
+          <div class="score-desc-title" style="color:#fbbf24">まずまず（55〜69）</div>
+          <div class="score-desc-text">悪くはないが最高でもない。入門・練習には問題なし。</div>
+        </div>
+      </div>
+      <div class="score-demo">
+        <div class="score-circle sc-poor">40</div>
+        <div class="score-desc">
+          <div class="score-desc-title" style="color:#f87171">イマイチ（〜54）</div>
+          <div class="score-desc-text">コンディション不良。無理に入るより別の日・スポットを検討。</div>
+        </div>
+      </div>
+      <div class="tip">
+        <div class="tip-icon">💡</div>
+        <div class="tip-text"><strong>「ベストタイム」に注目！</strong> スポット選択後のヒーロー画面に「〇〇:00〜△△:00 が最もコンディション良好」と表示されます。その時間帯に合わせてビーチへ行くのがおすすめです。</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 4. 3日間予報 -->
+<div class="section-anchor" id="sec4"></div>
+<div class="guide-section">
+  <div class="section-card">
+    <div class="section-header">
+      <div class="section-icon">📅</div>
+      <h2>4. 3日間予報の切り替え方</h2>
+    </div>
+    <div class="section-body">
+      <p>3時間予報の上に「<strong>明日 / 明後日 / 3日後</strong>」の3つのタブがあります。タップするだけで日付を切り替えられます。</p>
+      <div class="steps">
+        <div class="step">
+          <div class="step-num">1</div>
+          <div class="step-content">
+            <div class="step-title">「明日」タブ（緑・JMA連携）</div>
+            <div class="step-desc">気象庁の実データに基づく最も信頼度の高い予報。信頼度100%。</div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">2</div>
+          <div class="step-content">
+            <div class="step-title">「明後日」タブ（黄・信頼度78%）</div>
+            <div class="step-desc">AIによる統計予測。大まかな傾向はつかめる。週末の計画に活用。</div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">3</div>
+          <div class="step-content">
+            <div class="step-title">「3日後」タブ（赤・信頼度61%）</div>
+            <div class="step-desc">参考程度の予測。前日に必ず再確認することをおすすめします。</div>
+          </div>
+        </div>
+      </div>
+      <div class="tip">
+        <div class="tip-icon">⚠️</div>
+        <div class="tip-text">タブの下にある<strong>信頼度バー</strong>（横線）が長いほど予測が確実です。明後日以降は参考として使い、当日は再度チェックしましょう。</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 5. 各データ解説 -->
+<div class="section-anchor" id="sec5"></div>
+<div class="guide-section">
+  <div class="section-card">
+    <div class="section-header">
+      <div class="section-icon">📊</div>
+      <h2>5. 各データのやさしい解説</h2>
+    </div>
+    <div class="section-body">
+      <p>詳細パネルに表示されるデータの意味をわかりやすく説明します。</p>
+      <div class="indicator-grid">
+
+        <div class="ind-card" style="border-left-color:#48cae4">
+          <div class="ind-top">
+            <div class="ind-icon">🌊</div>
+            <div class="ind-name">波のサイズ</div>
+            <div class="ind-badge">m（メートル）</div>
+          </div>
+          <div class="ind-desc">波の高さをメートルで表します。「波の形（形状）」も同時に表示されます。</div>
+          <div class="ind-example">
+            <div class="ind-ex-row"><div class="ind-dot dot-poor"></div>〜0.5m：足首〜ひざ。入門者のみ楽しめる程度</div>
+            <div class="ind-ex-row"><div class="ind-dot dot-fair"></div>0.5〜1.0m：腰〜胸。初〜中級者に最適</div>
+            <div class="ind-ex-row"><div class="ind-dot dot-good"></div>1.0〜1.8m：胸〜頭。中〜上級者向け、楽しい！</div>
+            <div class="ind-ex-row"><div class="ind-dot dot-purple"></div>1.8m以上：頭以上。上級者向け。慎重に判断</div>
+          </div>
+        </div>
+
+        <div class="ind-card" style="border-left-color:#fbbf24">
+          <div class="ind-top">
+            <div class="ind-icon">💨</div>
+            <div class="ind-name">風向き・強さ</div>
+            <div class="ind-badge">オフ/オンショア</div>
+          </div>
+          <div class="ind-desc">サーフィンにとって風は非常に重要です。<strong>「オフショア」か「オンショア」か</strong>で波の質が大きく変わります。</div>
+          <div class="wind-demo">
+            <div class="wind-card">
+              <div class="wind-arrow-demo">🏔️→🌊</div>
+              <div class="wind-label" style="color:#34d399">オフショア ✓</div>
+              <div class="wind-sub">陸から海へ吹く風。波の表面がなめらかになり、形が整いやすい。サーフィン向き！</div>
+            </div>
+            <div class="wind-card">
+              <div class="wind-arrow-demo">🌊→🏔️</div>
+              <div class="wind-label" style="color:#f87171">オンショア ✗</div>
+              <div class="wind-sub">海から陸へ吹く風。波が崩れやすく乱れる。スコアが下がる要因。</div>
+            </div>
+          </div>
+          <div class="ind-example">
+            <div class="ind-ex-row"><div class="ind-dot dot-good"></div>風が弱いオフショア：最高のコンディション</div>
+            <div class="ind-ex-row"><div class="ind-dot dot-fair"></div>無風（なぎ）：まずまず。波が整いやすい</div>
+            <div class="ind-ex-row"><div class="ind-dot dot-poor"></div>強いオンショア：波が荒れて乗りにくい</div>
+          </div>
+        </div>
+
+        <div class="ind-card" style="border-left-color:#a78bfa">
+          <div class="ind-top">
+            <div class="ind-icon">⏱</div>
+            <div class="ind-name">セット間隔</div>
+            <div class="ind-badge">分</div>
+          </div>
+          <div class="ind-desc">「セット」とは、まとまってくる大きな波のグループのこと。<strong>セット間隔は次のセットが来るまでの時間</strong>です。バスの運行間隔のようなイメージです。</div>
+          <div class="ind-example">
+            <div class="ind-ex-row"><div class="ind-dot dot-good"></div>10分以上：余裕を持って乗れる。じっくり選べる</div>
+            <div class="ind-ex-row"><div class="ind-dot dot-fair"></div>5〜9分：標準的。ある程度のペース感</div>
+            <div class="ind-ex-row"><div class="ind-dot dot-poor"></div>5分未満：短い。素早い判断が必要</div>
+          </div>
+        </div>
+
+        <div class="ind-card" style="border-left-color:#00b4d8">
+          <div class="ind-top">
+            <div class="ind-icon">📏</div>
+            <div class="ind-name">ブレイクポイント</div>
+            <div class="ind-badge">m（岸からの距離）</div>
+          </div>
+          <div class="ind-desc">波が崩れ始める（ブレイクする）場所と、岸との距離です。<strong>距離が長いほどパドルアウトに時間がかかりますが、長いライドができる傾向</strong>があります。</div>
+          <div class="ind-example">
+            <div class="ind-ex-row"><div class="ind-dot dot-good"></div>50m以内：岸近く。入門者・初心者向き</div>
+            <div class="ind-ex-row"><div class="ind-dot dot-fair"></div>50〜100m：標準的。中級者向き</div>
+            <div class="ind-ex-row"><div class="ind-dot dot-purple"></div>100m以上：沖目。体力とスキルが必要</div>
+          </div>
+        </div>
+
+        <div class="ind-card" style="border-left-color:#34d399">
+          <div class="ind-top">
+            <div class="ind-icon">🌙</div>
+            <div class="ind-name">潮の満ち引き（潮汐）</div>
+            <div class="ind-badge">m</div>
+          </div>
+          <div class="ind-desc">月の引力で海面は1日に2回上下します。この「高さ」によって波の質が変わります。<strong>一般的に「上げ潮（満潮に向かう途中）」が波が整いやすい</strong>とされています。</div>
+          <div class="ind-example">
+            <div class="ind-ex-row"><div class="ind-dot dot-good"></div>上げ潮・満潮前：波が整いやすくおすすめ</div>
+            <div class="ind-ex-row"><div class="ind-dot dot-fair"></div>満潮（最高水位）：波がやや厚くなることも</div>
+            <div class="ind-ex-row"><div class="ind-dot dot-poor"></div>干潮（最低水位）：浅くなりすぎる場合あり</div>
+          </div>
+        </div>
+
+        <div class="ind-card" style="border-left-color:#f87171">
+          <div class="ind-top">
+            <div class="ind-icon">👥</div>
+            <div class="ind-name">混雑度</div>
+            <div class="ind-badge">1〜5段階</div>
+          </div>
+          <div class="ind-desc">海に入っているサーファーの多さの予測です。<strong>混んでいると波を取り合うため、楽しさが減ります。</strong>早朝や平日は比較的空いています。</div>
+          <div class="ind-example">
+            <div class="ind-ex-row"><div class="ind-dot dot-good"></div>空いてる / やや空き：ピークを取りやすい</div>
+            <div class="ind-ex-row"><div class="ind-dot dot-fair"></div>普通：適度な賑わい</div>
+            <div class="ind-ex-row"><div class="ind-dot dot-poor"></div>混雑 / 激混み：週末や夏の好条件日は注意</div>
+          </div>
+        </div>
+
+        <div class="ind-card" style="border-left-color:#48cae4">
+          <div class="ind-top">
+            <div class="ind-icon">🏖️</div>
+            <div class="ind-name">地形・サンドバー</div>
+          </div>
+          <div class="ind-desc">海底の地形が波の形に影響します。<strong>サンドバー（海底の砂の堆積）がある場所は波が整いやすく</strong>、良質な波が出やすいです。</div>
+          <div class="ind-example">
+            <div class="ind-ex-row"><div class="ind-dot dot-good"></div>サンドバーあり：波が整いやすく、形が良い</div>
+            <div class="ind-ex-row"><div class="ind-dot dot-fair"></div>砂浜のみ：コンディション次第</div>
+            <div class="ind-ex-row"><div class="ind-dot dot-purple"></div>礫（砂利）・岩礁：ホロウ（掘れた）波になりやすい。上級者向け</div>
+          </div>
+        </div>
+
+      </div><!-- /indicator-grid -->
+    </div>
+  </div>
+</div>
+
+<!-- 6. レベル別おすすめ -->
+<div class="section-anchor" id="sec6"></div>
+<div class="guide-section">
+  <div class="section-card">
+    <div class="section-header">
+      <div class="section-icon">🏄</div>
+      <h2>6. レベル別おすすめの見方</h2>
+    </div>
+    <div class="section-body">
+      <p>湘南エリア総評の中に「初級者・中級者・上級者」ごとのおすすめスポットランキングがあります。<strong>自分のレベルに合ったスポットを選ぶことが安全で楽しいサーフィンの第一歩です。</strong></p>
+      <div class="level-grid">
+        <div class="level-row">
+          <span class="level-badge lb-beg">初級者</span>
+          <div class="level-text">
+            <div class="level-title">サーフィンを始めてまもない方・スクール受講中の方</div>
+            <div class="level-desc">波が小さく穏やかで、混雑が少ないスポットがおすすめです。NAMI AIでは波高0.5〜1.0m程度で風が穏やかなスポットを優先して表示します。</div>
+          </div>
+        </div>
+        <div class="level-row">
+          <span class="level-badge lb-mid">中級者</span>
+          <div class="level-text">
+            <div class="level-title">自分でパドルアウトして波に乗れる方</div>
+            <div class="level-desc">波高1.0〜1.5m程度で形が良いスポットを中心に表示。スコア70以上のスポットが狙い目です。</div>
+          </div>
+        </div>
+        <div class="level-row">
+          <span class="level-badge lb-adv">上級者</span>
+          <div class="level-text">
+            <div class="level-title">サイズのある波もスムーズに乗れる経験者</div>
+            <div class="level-desc">波高1.5m以上、掘れた（ホロウな）波が出るスポットも含めて推薦。スコア85以上のグレートコンディションを狙いましょう。</div>
+          </div>
+        </div>
+      </div>
+      <div class="tip">
+        <div class="tip-icon">⚠️</div>
+        <div class="tip-text">自分のレベルを正確に把握し、<strong>安全第一でサーフィンを楽しみましょう。</strong>大きな波は経験者でも危険を伴います。無理は禁物です。</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 7. データ信頼度 -->
+<div class="section-anchor" id="sec7"></div>
+<div class="guide-section">
+  <div class="section-card">
+    <div class="section-header">
+      <div class="section-icon">📡</div>
+      <h2>7. データの信頼度について</h2>
+    </div>
+    <div class="section-body">
+      <p>NAMI AIは2種類のデータを使って予報を作っています。詳細パネルの各数値の横にバッジが表示されているので確認できます。</p>
+      <table class="source-table">
+        <tr><th>バッジ</th><th>データの種類</th><th>信頼度</th></tr>
+        <tr>
+          <td><span class="badge-jma">JMA実測</span></td>
+          <td>気象庁リアルタイムデータ（波高・風向）</td>
+          <td>最も信頼できる</td>
+        </tr>
+        <tr>
+          <td><span class="badge-jma">AMEDAS実測</span></td>
+          <td>気象庁AMeDAS観測所の現在の風データ</td>
+          <td>非常に信頼できる</td>
+        </tr>
+        <tr>
+          <td><span class="badge-ai">AI予測</span></td>
+          <td>AIによる統計的予測（波形・混雑・セット間隔など）</td>
+          <td>参考値（改善中）</td>
+        </tr>
+      </table>
+      <div class="tip">
+        <div class="tip-icon">💡</div>
+        <div class="tip-text">画面上部のステータスバーに「✓ 気象庁API連携済」と表示されていれば、最新データが反映されています。「⚠ 接続失敗」の場合は「↺ 再取得」ボタンを押してみてください。</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 8. FAQ -->
+<div class="section-anchor" id="sec8"></div>
+<div class="guide-section">
+  <div class="section-card">
+    <div class="section-header">
+      <div class="section-icon">❓</div>
+      <h2>8. よくある質問</h2>
+    </div>
+    <div class="section-body">
+      <div class="faq-list">
+        <div class="faq-item">
+          <button class="faq-q" onclick="toggleFaq(this)">
+            <span class="faq-q-icon">Q</span>
+            どのくらいの頻度でデータが更新されますか？
+          </button>
+          <div class="faq-a">気象庁APIのデータは、アプリを開いた時と「↺ 再取得」ボタンを押した時に更新されます。気象庁は1日に数回（約3〜6時間ごと）予報を更新するため、朝・昼・夕方に確認するのがおすすめです。</div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q" onclick="toggleFaq(this)">
+            <span class="faq-q-icon">Q</span>
+            「オフショア」「オンショア」は毎日変わりますか？
+          </button>
+          <div class="faq-a">はい、毎日変わります。湘南では一般的に朝は陸から海へ（オフショア）、昼〜午後にかけて海から陸へ（オンショア）に変わることが多いです。だから<strong>「朝一番」のサーフィンが良い波に当たりやすい</strong>と言われています。</div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q" onclick="toggleFaq(this)">
+            <span class="faq-q-icon">Q</span>
+            スコアが高いのに実際の波が良くなかった…なぜ？
+          </button>
+          <div class="faq-a">予報はあくまでも「予測」です。実際のコンディションは地形の変化・突発的な天気変化・局所的な風などで変わることがあります。また、スコアはスポット全体の評価のため、実際に入った場所の波とは異なる可能性があります。現地の状況を必ず自分の目でも確認してください。</div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q" onclick="toggleFaq(this)">
+            <span class="faq-q-icon">Q</span>
+            「うねり周期」って何ですか？
+          </button>
+          <div class="faq-a">うねり周期とは、波と波の間隔（1つの波が過ぎてから次の波が来るまでの秒数）のことです。<strong>周期が長い（10秒以上）ほど遠くから旅してきた力強い波</strong>で、形が整っていることが多いです。短い周期（8秒以下）は風で起きた近場の波で、乱れやすい傾向があります。</div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q" onclick="toggleFaq(this)">
+            <span class="faq-q-icon">Q</span>
+            対応エリアを増やす予定はありますか？
+          </button>
+          <div class="faq-a">現在は湘南6スポット（鵠沼・片瀬・辻堂・茅ヶ崎・平塚・大磯）に対応しています。今後、逗子・七里ヶ浜・鎌倉エリアへの拡張を予定しています。</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 9. ホーム画面追加 -->
+<div class="section-anchor" id="sec9"></div>
+<div class="guide-section">
+  <div class="section-card">
+    <div class="section-header">
+      <div class="section-icon">📲</div>
+      <h2>9. ホーム画面に追加する方法</h2>
+    </div>
+    <div class="section-body">
+      <p>NAMI AIはウェブサイトとして公開後、スマホの<strong>ホーム画面に追加してアプリのように使えます</strong>（PWA機能）。一度追加すると、ネットが繋がっていない状態でも基本的な予報が確認できます。</p>
+
+      <div class="install-card">
+        <div class="install-os">🍎 iPhone / iPad（Safari）</div>
+        <div class="steps">
+          <div class="step">
+            <div class="step-num">1</div>
+            <div class="step-content">
+              <div class="step-title">Safariでアプリを開く</div>
+              <div class="step-desc">Chromeでは追加できません。必ずSafariをご利用ください。</div>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-num">2</div>
+            <div class="step-content">
+              <div class="step-title">画面下の「共有」ボタンをタップ</div>
+              <div class="step-desc">四角に上向き矢印のマーク（□↑）をタップ。</div>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-num">3</div>
+            <div class="step-content">
+              <div class="step-title">「ホーム画面に追加」をタップ</div>
+              <div class="step-desc">名前を確認して「追加」を押せば完了！</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="install-card">
+        <div class="install-os">🤖 Android（Chrome）</div>
+        <div class="steps">
+          <div class="step">
+            <div class="step-num">1</div>
+            <div class="step-content">
+              <div class="step-title">Chromeでアプリを開く</div>
+              <div class="step-desc">アプリを開くと画面下にインストール案内が自動で表示されます。</div>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-num">2</div>
+            <div class="step-content">
+              <div class="step-title">「インストール」または「ホーム画面に追加」をタップ</div>
+              <div class="step-desc">表示が出ない場合はブラウザ右上のメニュー（⋮）→「ホーム画面に追加」。</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="tip">
+        <div class="tip-icon">🌐</div>
+        <div class="tip-text"><strong>ホーム画面への追加にはWebサーバー上での公開が必要です。</strong>GitHub Pages、Netlify等の無料サービスを利用してHTTPS配信することで全PWA機能が有効になります。</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<footer>
+  <strong>NAMI AI</strong> — 湘南サーフ波予報アプリ<br>
+  データ提供：<strong>気象庁bosai API</strong> / <strong>AMEDAS</strong><br>
+  <a href="nami_ai.html">← アプリに戻る</a>
+</footer>
+
+<script>
+function toggleFaq(btn) {
+  btn.closest('.faq-item').classList.toggle('open');
+}
+</script>
+</body>
+</html>

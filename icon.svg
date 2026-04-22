@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- 背景 -->
+  <rect width="512" height="512" rx="96" fill="#08121f"/>
+  <!-- 海のグラデーション背景 -->
+  <rect width="512" height="512" rx="96" fill="url(#oceanGrad)"/>
+  <defs>
+    <linearGradient id="oceanGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0a1628"/>
+      <stop offset="100%" stop-color="#051020"/>
+    </linearGradient>
+    <linearGradient id="waveGrad1" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#00b4d8"/>
+      <stop offset="100%" stop-color="#48cae4"/>
+    </linearGradient>
+    <linearGradient id="waveGrad2" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#0077b6"/>
+      <stop offset="100%" stop-color="#00b4d8"/>
+    </linearGradient>
+  </defs>
+  <!-- 大きな波（メイン） -->
+  <path d="M40,300 C80,240 130,200 190,240 C250,280 290,240 340,200 C390,160 440,180 480,200 L480,320 C440,310 390,330 340,360 C290,390 250,360 190,340 C130,320 80,350 40,340 Z"
+        fill="url(#waveGrad2)" opacity="0.6"/>
+  <path d="M40,280 C90,220 150,190 210,230 C270,270 310,225 365,190 C420,155 455,170 490,185"
+        fill="none" stroke="url(#waveGrad1)" stroke-width="22" stroke-linecap="round"/>
+  <!-- 中波 -->
+  <path d="M40,340 C100,300 160,290 220,320 C280,350 330,315 390,295 C430,282 465,290 490,300"
+        fill="none" stroke="#0096c7" stroke-width="14" stroke-linecap="round" opacity="0.8"/>
+  <!-- 小波 -->
+  <path d="M40,390 C110,365 170,370 230,390 C290,410 360,390 430,375 C455,368 475,372 490,378"
+        fill="none" stroke="#0077b6" stroke-width="10" stroke-linecap="round" opacity="0.6"/>
+  <!-- NAMI テキスト -->
+  <text x="256" y="175" text-anchor="middle"
+        font-size="108" font-weight="900" font-family="'Arial Black', 'Helvetica Neue', sans-serif"
+        fill="url(#waveGrad1)" letter-spacing="-2">NAMI</text>
+  <!-- AI テキスト -->
+  <text x="256" y="240" text-anchor="middle"
+        font-size="52" font-weight="300" font-family="'Arial', sans-serif"
+        fill="#90e0ef" letter-spacing="12">AI</text>
+  <!-- 波ドット装飾 -->
+  <circle cx="130" cy="440" r="6" fill="#00b4d8" opacity="0.4"/>
+  <circle cx="160" cy="455" r="4" fill="#48cae4" opacity="0.3"/>
+  <circle cx="370" cy="445" r="5" fill="#00b4d8" opacity="0.4"/>
+  <circle cx="400" cy="432" r="3" fill="#90e0ef" opacity="0.3"/>
+</svg>

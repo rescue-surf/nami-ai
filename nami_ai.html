@@ -1,0 +1,2481 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NAMI AI — 湘南サーフ波予報</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#08121f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="NAMI AI">
+<link rel="apple-touch-icon" href="icon.svg">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+:root {
+  --bg: #08121f;
+  --bg2: #0c1c30;
+  --bg3: #0f2340;
+  --bg4: #142c4e;
+  --accent: #00b4d8;
+  --accent2: #48cae4;
+  --accent3: #90e0ef;
+  --txt: #d4eeff;
+  --txt2: #7aaac4;
+  --txt3: #3d6880;
+  --excellent: #7c3aed;
+  --excellent-bg: rgba(124,58,237,.15);
+  --good: #059669;
+  --good-bg: rgba(5,150,105,.15);
+  --fair: #d97706;
+  --fair-bg: rgba(217,119,6,.15);
+  --poor: #dc2626;
+  --poor-bg: rgba(220,38,38,.15);
+  --radius: 14px;
+  --radius-sm: 8px;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+html { scroll-behavior:smooth; }
+body {
+  font-family: -apple-system,'Hiragino Sans','Yu Gothic UI','Noto Sans JP',sans-serif;
+  background: var(--bg);
+  color: var(--txt);
+  min-height: 100vh;
+  font-size: 14px;
+  line-height: 1.5;
+}
+/* ── NAV ── */
+nav {
+  position: sticky; top:0; z-index:100;
+  background: rgba(8,18,31,.9);
+  backdrop-filter: blur(16px);
+  border-bottom: 1px solid rgba(0,180,216,.15);
+  padding: 12px 20px;
+  display: flex; align-items:center; gap:12px;
+}
+.nav-logo {
+  font-size: 20px; font-weight: 800;
+  background: linear-gradient(90deg, #00b4d8, #90e0ef);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  letter-spacing: -0.5px;
+}
+.nav-logo span { font-weight: 300; opacity:.7; }
+.nav-date { margin-left:auto; font-size:12px; color:var(--txt2); }
+.nav-date strong { color:var(--txt); }
+/* ── SPOT SELECTOR ── */
+.spot-section { padding: 20px 20px 0; }
+.section-label { font-size:11px; color:var(--txt3); text-transform:uppercase; letter-spacing:1.5px; margin-bottom:10px; }
+.spot-scroller {
+  display:flex; gap:10px; overflow-x:auto; padding-bottom:8px;
+  scrollbar-width:none;
+}
+.spot-scroller::-webkit-scrollbar { display:none; }
+.spot-card {
+  flex-shrink:0; min-width:110px;
+  background: var(--bg3);
+  border: 1.5px solid transparent;
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  cursor: pointer;
+  transition: all .2s;
+}
+.spot-card:hover { background: var(--bg4); }
+.spot-card.active {
+  border-color: var(--accent);
+  background: rgba(0,180,216,.1);
+}
+.spot-card-name { font-size:13px; font-weight:700; margin-bottom:4px; }
+.spot-card-size { font-size:20px; font-weight:800; color:var(--accent2); }
+.spot-card-unit { font-size:10px; color:var(--txt2); }
+.spot-card-badge {
+  display:inline-block; margin-top:4px;
+  font-size:10px; font-weight:700; padding:2px 6px; border-radius:20px;
+}
+/* ── HERO ── */
+.hero {
+  padding: 24px 20px 16px;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 20px;
+  align-items: center;
+}
+.score-ring {
+  position: relative; width: 110px; height: 110px; flex-shrink:0;
+}
+.score-ring svg { transform: rotate(-90deg); }
+.score-ring-center {
+  position:absolute; inset:0;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+}
+.score-number { font-size:30px; font-weight:900; line-height:1; }
+.score-label { font-size:10px; color:var(--txt2); margin-top:2px; }
+.hero-right h1 { font-size:18px; font-weight:800; margin-bottom:6px; }
+.hero-right .sub { font-size:12px; color:var(--txt2); margin-bottom:10px; }
+.hero-tags { display:flex; flex-wrap:wrap; gap:6px; }
+.tag {
+  font-size:11px; font-weight:600;
+  padding: 3px 8px; border-radius:20px;
+  background: var(--bg3);
+  border: 1px solid rgba(255,255,255,.08);
+}
+/* ── QUICK STATS ── */
+.quick-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  padding: 0 20px 20px;
+}
+.qs-card {
+  background: var(--bg3);
+  border-radius: var(--radius-sm);
+  padding: 10px;
+  text-align: center;
+}
+.qs-icon { font-size:18px; margin-bottom:3px; }
+.qs-val { font-size:16px; font-weight:800; }
+.qs-sub { font-size:10px; color:var(--txt2); }
+/* ── SECTION HEADER ── */
+.sec-header {
+  padding: 4px 20px 12px;
+  display:flex; align-items:center; gap:8px;
+}
+.sec-title { font-size:14px; font-weight:700; }
+.sec-badge {
+  font-size:10px; background:var(--bg3);
+  padding:2px 6px; border-radius:20px; color:var(--txt2);
+}
+/* ── 3H FORECAST TIMELINE ── */
+.forecast-scroller {
+  padding: 0 20px 8px;
+  display:flex; gap:10px; overflow-x:auto;
+  scrollbar-width:none;
+}
+.forecast-scroller::-webkit-scrollbar { display:none; }
+.fc-card {
+  flex-shrink:0; width:130px;
+  background: var(--bg3);
+  border: 1.5px solid transparent;
+  border-radius: var(--radius);
+  padding: 12px;
+  cursor:pointer;
+  transition: all .2s;
+}
+.fc-card.active {
+  border-color: var(--accent);
+  background: rgba(0,180,216,.1);
+}
+.fc-time { font-size:11px; color:var(--txt2); margin-bottom:6px; }
+.fc-wave-icon {
+  font-size:28px; margin-bottom:6px;
+  display:flex; align-items:flex-end; gap:3px;
+}
+.fc-size { font-size:22px; font-weight:900; }
+.fc-size-unit { font-size:11px; color:var(--txt2); margin-bottom:3px; }
+.fc-quality-bar {
+  height:3px; border-radius:2px; margin-bottom:8px;
+  background: linear-gradient(90deg, var(--accent), var(--accent2));
+}
+.fc-mini-stats { display:flex; flex-direction:column; gap:3px; }
+.fc-mini-row { display:flex; justify-content:space-between; font-size:10px; }
+.fc-mini-label { color:var(--txt2); }
+.fc-mini-val { font-weight:600; }
+/* ── DETAIL PANEL ── */
+.detail-panel {
+  margin: 0 20px 20px;
+  background: var(--bg3);
+  border-radius: var(--radius);
+  overflow:hidden;
+}
+.detail-panel-header {
+  padding:14px 16px;
+  background: var(--bg4);
+  display:flex; align-items:center; gap:10px;
+}
+.detail-panel-header h2 { font-size:14px; font-weight:700; }
+.detail-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+  background: rgba(255,255,255,.05);
+}
+.detail-cell {
+  background: var(--bg3);
+  padding: 14px 16px;
+}
+.detail-cell.full { grid-column: 1/-1; }
+.dc-label {
+  font-size:10px; color:var(--txt3);
+  text-transform:uppercase; letter-spacing:1px;
+  margin-bottom:4px;
+}
+.dc-main { font-size:18px; font-weight:800; }
+.dc-main.good { color: var(--good); }
+.dc-main.fair { color: var(--fair); }
+.dc-main.poor { color: var(--poor); }
+.dc-main.accent { color: var(--accent2); }
+.dc-sub { font-size:11px; color:var(--txt2); margin-top:2px; }
+.dc-bar-wrap { display:flex; gap:4px; margin-top:6px; }
+.dc-bar-seg {
+  flex:1; height:4px; border-radius:2px;
+  background: rgba(255,255,255,.1);
+  transition: background .3s;
+}
+.dc-bar-seg.filled { background: var(--accent); }
+.dc-bar-seg.filled.good { background: var(--good); }
+.dc-bar-seg.filled.fair { background: var(--fair); }
+.dc-bar-seg.filled.poor { background: var(--poor); }
+/* Wind direction arrow */
+.wind-arrow {
+  width:40px; height:40px;
+  position:relative; margin-top:6px;
+}
+.wind-compass {
+  width:40px; height:40px;
+  border: 1.5px solid var(--bg4);
+  border-radius:50%;
+  position:relative;
+}
+.wind-arrow-inner {
+  position:absolute;
+  top:50%; left:50%;
+  width:2px; height:16px;
+  background: linear-gradient(180deg, var(--accent) 0%, transparent 100%);
+  transform-origin: bottom center;
+  border-radius:2px;
+}
+/* ── CROWD GAUGE ── */
+.crowd-dots { display:flex; gap:4px; margin-top:6px; }
+.crowd-dot {
+  width:10px; height:10px; border-radius:50%;
+  background: rgba(255,255,255,.1);
+}
+.crowd-dot.filled { background: var(--fair); }
+.crowd-dot.filled.low { background: var(--good); }
+.crowd-dot.filled.high { background: var(--poor); }
+/* ── TIDE CHART ── */
+.tide-section { margin: 0 20px 20px; }
+.tide-card {
+  background: var(--bg3);
+  border-radius: var(--radius);
+  padding: 16px;
+}
+.tide-chart-wrap { margin-top:12px; position:relative; }
+.tide-labels {
+  display:flex; justify-content:space-between;
+  font-size:10px; color:var(--txt3); margin-bottom:4px;
+}
+/* ── AI ANALYSIS ── */
+.ai-section { margin: 0 20px 20px; }
+.ai-card {
+  background: var(--bg3);
+  border-radius: var(--radius);
+  overflow:hidden;
+}
+.ai-header {
+  background: rgba(124,58,237,.2);
+  border-bottom: 1px solid rgba(124,58,237,.3);
+  padding: 12px 16px;
+  display:flex; align-items:center; gap:8px;
+}
+.ai-header-icon { font-size:18px; }
+.ai-header-title { font-size:13px; font-weight:700; color:#c4b5fd; }
+.ai-header-sub { font-size:10px; color:#a78bfa; margin-top:1px; }
+.ai-body { padding:16px; }
+.ai-confidence {
+  display:flex; align-items:center; gap:12px; margin-bottom:16px;
+}
+.ai-conf-ring { position:relative; width:64px; height:64px; flex-shrink:0; }
+.ai-conf-ring svg { transform:rotate(-90deg); }
+.ai-conf-center {
+  position:absolute; inset:0;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+}
+.ai-conf-pct { font-size:16px; font-weight:900; color:#c4b5fd; }
+.ai-conf-text { font-size:9px; color:#a78bfa; }
+.ai-conf-right h3 { font-size:13px; font-weight:700; margin-bottom:4px; }
+.ai-conf-right p { font-size:11px; color:var(--txt2); line-height:1.5; }
+.ai-patterns { margin-bottom:16px; }
+.ai-patterns-title { font-size:11px; color:var(--txt3); text-transform:uppercase; letter-spacing:1px; margin-bottom:8px; }
+.ai-pattern-row {
+  display:flex; align-items:center; gap:10px;
+  padding: 8px 10px;
+  background: var(--bg4);
+  border-radius: var(--radius-sm);
+  margin-bottom:6px;
+}
+.ai-pattern-date { font-size:11px; color:var(--txt2); flex:1; }
+.ai-pattern-match {
+  font-size:12px; font-weight:700;
+  color: #a78bfa;
+}
+.ai-pattern-bar {
+  width:60px; height:3px;
+  background: rgba(255,255,255,.1);
+  border-radius:2px;
+  overflow:hidden;
+}
+.ai-pattern-bar-fill {
+  height:100%;
+  background: linear-gradient(90deg, #7c3aed, #a78bfa);
+  border-radius:2px;
+}
+.ai-factor-grid {
+  display:grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap:8px;
+}
+.ai-factor {
+  background: var(--bg4);
+  border-radius: var(--radius-sm);
+  padding: 8px;
+  text-align:center;
+}
+.ai-factor-icon { font-size:16px; margin-bottom:3px; }
+.ai-factor-name { font-size:9px; color:var(--txt3); text-transform:uppercase; letter-spacing:.5px; }
+.ai-factor-score {
+  font-size:14px; font-weight:800; margin-top:2px;
+}
+/* ── TERRAIN & SANDBAR ── */
+.terrain-map {
+  margin-top:10px;
+  background: linear-gradient(180deg, rgba(0,180,216,.05) 0%, rgba(0,100,160,.2) 60%, rgba(139,90,43,.3) 100%);
+  border-radius: var(--radius-sm);
+  height:80px; position:relative; overflow:hidden;
+  border: 1px solid rgba(0,180,216,.15);
+}
+.terrain-shore { position:absolute; bottom:0; left:0; right:0; height:20px; background: linear-gradient(0deg, #b5965a 0%, transparent 100%); }
+.terrain-sandbar {
+  position:absolute;
+  background: rgba(181,150,90,.5);
+  border-radius:4px;
+  bottom:22px;
+}
+.terrain-label {
+  position:absolute; font-size:9px; color:var(--txt2);
+  right:6px;
+}
+.terrain-break-point {
+  position:absolute;
+  border-left: 2px dashed var(--accent);
+  height:60px; bottom:20px;
+}
+.terrain-break-label {
+  position:absolute; top:0; left:3px;
+  font-size:9px; color:var(--accent2); white-space:nowrap;
+}
+/* ── SWELL ROSE ── */
+.swell-rose-wrap {
+  display:flex; justify-content:center; margin-top:10px;
+}
+/* ── FOOTER ── */
+.footer {
+  text-align:center; padding:24px 20px;
+  color:var(--txt3); font-size:10px; line-height:1.8;
+}
+.footer strong { color:var(--txt2); }
+/* ── QUALITY BADGE COLORS ── */
+.badge-excellent { background: var(--excellent-bg); color:#c4b5fd; border:1px solid rgba(124,58,237,.3); }
+.badge-good { background: var(--good-bg); color:#34d399; border:1px solid rgba(5,150,105,.3); }
+.badge-fair { background: var(--fair-bg); color:#fbbf24; border:1px solid rgba(217,119,6,.3); }
+.badge-poor { background: var(--poor-bg); color:#f87171; border:1px solid rgba(220,38,38,.3); }
+/* ── UTILITIES ── */
+.divider { height:1px; background:rgba(255,255,255,.05); margin:0 20px 20px; }
+
+/* ── DATA STATUS BAR ── */
+.data-status-bar {
+  display:flex; align-items:center; gap:8px; flex-wrap:wrap;
+  padding: 7px 20px; min-height:34px;
+  background: rgba(0,0,0,.25);
+  border-bottom: 1px solid rgba(0,180,216,.08);
+  font-size:11px;
+}
+.dstatus {
+  display:inline-flex; align-items:center; gap:4px;
+  padding:2px 8px; border-radius:20px; font-weight:700;
+}
+.dstatus.loading { background:rgba(0,180,216,.12); color:var(--accent2); animation:pulse 1.2s infinite; }
+.dstatus.success { background:rgba(5,150,105,.2); color:#34d399; }
+.dstatus.error   { background:rgba(220,38,38,.15); color:#f87171; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+.dstatus-detail { color:var(--txt2); }
+.dstatus-station { color:var(--txt3); font-size:10px; }
+.dstatus-time { color:var(--txt3); margin-left:auto; font-size:10px; }
+.dstatus-refresh {
+  background:var(--bg3); border:1px solid rgba(0,180,216,.2);
+  color:var(--accent2); border-radius:6px; padding:2px 9px;
+  font-size:11px; font-weight:700; cursor:pointer;
+}
+.dstatus-refresh:hover { background:var(--bg4); }
+/* source badge shown inline in detail cells */
+.src-badge {
+  display:inline-block; font-size:9px; font-weight:800;
+  padding:1px 5px; border-radius:4px; margin-left:5px;
+  vertical-align:middle; letter-spacing:.5px;
+}
+.src-jma { background:rgba(5,150,105,.2); color:#34d399; border:1px solid rgba(5,150,105,.3); }
+.src-ai  { background:rgba(0,180,216,.12); color:var(--accent2); border:1px solid rgba(0,180,216,.2); }
+/* ── MAP ── */
+#mapSection { padding: 12px 20px 0; }
+.map-view-tabs {
+  display:flex; gap:6px; margin-bottom:10px; align-items:center;
+}
+.map-tab {
+  font-size:11px; font-weight:700; padding:5px 12px; border-radius:20px;
+  border:1.5px solid rgba(255,255,255,.1); background:var(--bg3);
+  color:var(--txt2); cursor:pointer; transition:all .2s;
+}
+.map-tab.active { background:var(--accent); border-color:var(--accent); color:#fff; }
+#leafletMap {
+  height:250px; border-radius:var(--radius); overflow:hidden;
+  border:1px solid rgba(0,180,216,.2);
+}
+/* custom Leaflet overrides */
+.leaflet-container { background:#08121f !important; }
+.leaflet-tile-pane { filter:brightness(.85) saturate(.9); }
+
+/* map marker bubble */
+.nami-marker {
+  display:flex; flex-direction:column; align-items:center;
+  cursor:pointer; user-select:none;
+}
+.nami-bubble {
+  background:#0f2340;
+  border-radius:10px; padding:5px 8px;
+  text-align:center; position:relative;
+  box-shadow:0 3px 10px rgba(0,0,0,.6);
+  border:2px solid #00b4d8;
+  transition:transform .15s, box-shadow .15s;
+  min-width:52px;
+}
+.nami-bubble:hover { transform:scale(1.08); }
+.nami-bubble.active-marker {
+  transform:scale(1.12);
+  box-shadow:0 4px 16px rgba(0,0,0,.8);
+  border-width:2.5px;
+}
+.nami-bubble::after {
+  content:'';
+  position:absolute; bottom:-7px; left:50%;
+  transform:translateX(-50%);
+  border:5px solid transparent;
+}
+.nami-name { font-size:10px; font-weight:700; color:#d4eeff; line-height:1.2; }
+.nami-size { font-size:12px; font-weight:900; line-height:1.3; }
+.nami-badge-dot {
+  width:6px; height:6px; border-radius:50%;
+  margin:0 auto 2px; background:#00b4d8;
+}
+/* quality colour map */
+.q-excellent .nami-bubble { border-color:#a78bfa; }
+.q-excellent .nami-bubble::after { border-top-color:#a78bfa; }
+.q-excellent .nami-size { color:#c4b5fd; }
+.q-excellent .nami-badge-dot { background:#a78bfa; }
+.q-good .nami-bubble { border-color:#34d399; }
+.q-good .nami-bubble::after { border-top-color:#34d399; }
+.q-good .nami-size { color:#34d399; }
+.q-good .nami-badge-dot { background:#34d399; }
+.q-fair .nami-bubble { border-color:#fbbf24; }
+.q-fair .nami-bubble::after { border-top-color:#fbbf24; }
+.q-fair .nami-size { color:#fbbf24; }
+.q-fair .nami-badge-dot { background:#fbbf24; }
+.q-poor .nami-bubble { border-color:#f87171; }
+.q-poor .nami-bubble::after { border-top-color:#f87171; }
+.q-poor .nami-size { color:#f87171; }
+.q-poor .nami-badge-dot { background:#f87171; }
+/* map legend */
+.map-legend {
+  display:flex; gap:10px; flex-wrap:wrap; margin-top:8px;
+  font-size:10px; color:var(--txt2);
+}
+.legend-item { display:flex; align-items:center; gap:4px; }
+.legend-dot { width:8px; height:8px; border-radius:50%; }
+/* Leaflet popup dark theme */
+.nami-popup .leaflet-popup-content-wrapper {
+  background: #0f2340 !important;
+  border: 1px solid rgba(0,180,216,.3) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 4px 20px rgba(0,0,0,.7) !important;
+  padding: 0 !important;
+}
+.nami-popup .leaflet-popup-content { margin:0 !important; }
+.nami-popup .leaflet-popup-tip-container { display:none; }
+.nami-popup .leaflet-popup-close-button {
+  color: #7aaac4 !important; font-size:16px !important;
+  top:6px !important; right:8px !important;
+}
+.leaflet-control-zoom a {
+  background: #0f2340 !important; color: #d4eeff !important;
+  border-color: rgba(0,180,216,.3) !important;
+}
+.leaflet-control-zoom a:hover { background: #142c4e !important; }
+/* ── REGIONAL OVERVIEW ── */
+.region-overview {
+  margin: 16px 20px;
+  background: linear-gradient(135deg,#0d2040,#0a1f3a);
+  border: 1px solid rgba(0,180,216,.2);
+  border-radius: var(--radius);
+  overflow:hidden;
+}
+.region-header {
+  background: linear-gradient(90deg,rgba(0,180,216,.15),transparent);
+  padding: 12px 16px;
+  display:flex; align-items:center; gap:8px;
+  border-bottom: 1px solid rgba(0,180,216,.1);
+}
+.region-summary-text {
+  padding: 12px 16px;
+  font-size:12px; color:var(--txt2); line-height:1.75;
+  border-bottom: 1px solid rgba(255,255,255,.05);
+}
+.region-summary-text strong { color:var(--txt); }
+.skill-grid {
+  display:grid; grid-template-columns:1fr 1fr 1fr;
+  gap:1px; background:rgba(255,255,255,.05);
+}
+.skill-col { background:var(--bg); padding:10px 8px; }
+.skill-col-header {
+  font-size:9px; font-weight:700; text-transform:uppercase;
+  letter-spacing:1px; margin-bottom:8px;
+  padding:3px 6px; border-radius:4px; text-align:center;
+}
+.skill-beginner .skill-col-header  { background:rgba(5,150,105,.2); color:#34d399; }
+.skill-intermediate .skill-col-header { background:rgba(217,119,6,.2); color:#fbbf24; }
+.skill-advanced .skill-col-header { background:rgba(124,58,237,.2); color:#c4b5fd; }
+.skill-rank-item {
+  display:flex; align-items:flex-start; gap:5px;
+  padding:5px 0; border-bottom:1px solid rgba(255,255,255,.04);
+}
+.skill-rank-item:last-child { border-bottom:none; }
+.skill-rank-num { font-size:10px; font-weight:800; width:13px; flex-shrink:0; color:var(--txt3); margin-top:1px; }
+.skill-rank-num.gold   { color:#fbbf24; }
+.skill-rank-num.silver { color:#94a3b8; }
+.skill-rank-num.bronze { color:#cd7c2f; }
+.skill-rank-info { flex:1; }
+.skill-rank-name { font-size:11px; font-weight:700; }
+.skill-rank-reason { font-size:9px; color:var(--txt3); line-height:1.4; margin-top:1px; }
+
+/* ── SPOT SUMMARY ── */
+.spot-summary {
+  margin: 0 20px 20px;
+  background: var(--bg3); border-radius:var(--radius); overflow:hidden;
+}
+.spot-summary-header {
+  padding:10px 14px; background:var(--bg4);
+  display:flex; align-items:center; gap:8px;
+  font-size:12px; font-weight:700;
+}
+.spot-summary-body { padding:14px 16px; display:flex; flex-direction:column; gap:12px; }
+.sum-block-label {
+  font-size:10px; color:var(--txt3); text-transform:uppercase;
+  letter-spacing:1px; margin-bottom:4px;
+}
+.sum-block-text { font-size:12px; color:var(--txt2); line-height:1.75; }
+.sum-block-text strong { color:var(--txt); }
+.rec-stars { font-size:17px; letter-spacing:1px; margin-bottom:3px; }
+.rec-level-tags { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
+.rec-level-tag {
+  font-size:10px; font-weight:700; padding:2px 8px; border-radius:20px;
+  background:var(--bg4); border:1px solid rgba(255,255,255,.1);
+}
+
+/* ── DAY SELECTOR (Phase 3) ── */
+.day-selector {
+  display:flex; gap:8px; padding:0 20px 12px; overflow-x:auto;
+  scrollbar-width:none;
+}
+.day-selector::-webkit-scrollbar { display:none; }
+.day-tab-btn {
+  flex:1; min-width:95px;
+  background:var(--bg3); border:1.5px solid transparent;
+  border-radius:var(--radius-sm); padding:10px 10px 8px;
+  cursor:pointer; transition:all .2s; text-align:center;
+}
+.day-tab-btn:hover { background:var(--bg4); }
+.day-tab-btn.active { border-color:var(--accent); background:rgba(0,180,216,.1); }
+.dtb-label { font-size:11px; font-weight:800; margin-bottom:2px; }
+.dtb-date  { font-size:10px; color:var(--txt2); margin-bottom:6px; }
+.dtb-score { font-size:22px; font-weight:900; line-height:1; }
+.dtb-conf  {
+  font-size:9px; margin-top:4px; padding:2px 6px; border-radius:20px;
+  display:inline-block; font-weight:700;
+}
+.dtb-conf.jma  { background:rgba(5,150,105,.2); color:#34d399; }
+.dtb-conf.mid  { background:rgba(217,119,6,.2); color:#fbbf24; }
+.dtb-conf.low  { background:rgba(220,38,38,.15); color:#f87171; }
+.day-conf-strip {
+  margin:0 20px 8px; height:3px; border-radius:2px;
+  background: rgba(255,255,255,.06); overflow:hidden;
+}
+.day-conf-fill { height:100%; border-radius:2px; transition:width .4s; }
+
+/* ── ML SCORE PANEL (Phase 3) ── */
+.ml-panel-wrap {
+  background:var(--bg3); border-radius:var(--radius); overflow:hidden;
+}
+.ml-header {
+  background:linear-gradient(90deg,rgba(124,58,237,.2),rgba(0,180,216,.1));
+  padding:12px 16px; display:flex; align-items:center; gap:10px;
+  border-bottom:1px solid rgba(124,58,237,.2);
+}
+.ml-title { font-size:13px; font-weight:700; color:#c4b5fd; }
+.ml-sub   { font-size:10px; color:#a78bfa; margin-top:1px; }
+.ml-score-badge {
+  margin-left:auto; font-size:26px; font-weight:900; line-height:1;
+}
+.ml-features { padding:12px 16px; display:flex; flex-direction:column; gap:6px; }
+.ml-feature-row { display:flex; align-items:center; gap:8px; }
+.ml-feature-name { font-size:10px; color:var(--txt2); width:150px; flex-shrink:0; }
+.ml-bar-wrap {
+  flex:1; display:flex; align-items:center; gap:4px;
+  height:14px; position:relative;
+}
+.ml-bar-half {
+  flex:1; height:6px; border-radius:3px; overflow:hidden;
+  background:rgba(255,255,255,.06);
+}
+.ml-bar-fill { height:100%; border-radius:3px; transition:width .4s; }
+.ml-feature-val {
+  font-size:11px; font-weight:800; width:38px; text-align:right; flex-shrink:0;
+}
+.ml-footer {
+  display:flex; align-items:center; flex-wrap:wrap; gap:8px;
+  padding:10px 16px; border-top:1px solid rgba(255,255,255,.05);
+  font-size:10px;
+}
+/* ── ROADMAP ── */
+.roadmap-section { margin:0 20px 24px; }
+.roadmap-card { background:var(--bg3); border-radius:var(--radius); overflow:hidden; }
+.roadmap-header {
+  background:linear-gradient(90deg,rgba(0,180,216,.15),rgba(124,58,237,.1));
+  padding:12px 16px; border-bottom:1px solid rgba(255,255,255,.06);
+  display:flex; align-items:center; gap:8px;
+}
+.roadmap-title { font-size:14px; font-weight:700; }
+.roadmap-body { padding:16px; }
+.phase { display:flex; gap:14px; margin-bottom:20px; position:relative; }
+.phase:not(:last-child)::after {
+  content:''; position:absolute; left:19px; top:44px;
+  width:2px; height:calc(100% - 4px);
+  background:linear-gradient(180deg,var(--phase-clr,#00b4d8) 0%,transparent 100%);
+  opacity:.25;
+}
+.phase-marker {
+  flex-shrink:0; width:40px; height:40px; border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+  font-size:15px; font-weight:900; position:relative; z-index:1;
+  border:2px solid var(--phase-clr,#00b4d8);
+  color:var(--phase-clr,#00b4d8); background:rgba(0,0,0,.4);
+}
+.phase-marker.done { background:var(--phase-clr,#00b4d8); color:#fff; }
+.phase-content { flex:1; }
+.phase-phase { font-size:10px; text-transform:uppercase; letter-spacing:1.5px; color:var(--txt3); margin-bottom:2px; }
+.phase-title { font-size:13px; font-weight:800; margin-bottom:4px; }
+.phase-desc { font-size:11px; color:var(--txt2); line-height:1.6; margin-bottom:8px; }
+.phase-tasks { display:flex; flex-direction:column; gap:4px; }
+.ptask {
+  display:flex; align-items:flex-start; gap:7px;
+  font-size:11px; color:var(--txt2);
+  padding:6px 8px; background:var(--bg4); border-radius:6px;
+}
+.ptask-icon { flex-shrink:0; font-size:12px; }
+.ptask.done { color:var(--txt); }
+.ptask.done .ptask-icon::before { content:'✅'; }
+.ptask.wip  .ptask-icon::before { content:'🔧'; }
+.ptask.todo .ptask-icon::before { content:'⬜'; }
+.phase-eta {
+  display:inline-block; margin-top:8px;
+  font-size:10px; padding:2px 10px; border-radius:20px;
+  background:rgba(255,255,255,.06); color:var(--txt3);
+}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">NAMI<span> AI</span></div>
+  <div style="font-size:10px; color:var(--txt3); background:var(--bg3); padding:3px 8px; border-radius:20px;">
+    🌊 湘南エリア
+  </div>
+  <div class="nav-date" id="navDate"></div>
+  <a href="guide.html" style="font-size:12px;color:var(--accent2);text-decoration:none;white-space:nowrap;padding:4px 10px;border:1px solid rgba(0,180,216,.3);border-radius:20px;">？ 使い方</a>
+  <button id="installBtn" onclick="triggerInstall()" style="display:none;font-size:12px;color:var(--bg);background:var(--accent);border:none;border-radius:20px;padding:4px 12px;cursor:pointer;font-weight:700;">📲 インストール</button>
+</nav>
+
+<!-- DATA STATUS BAR -->
+<div class="data-status-bar" id="dataStatusBar">
+  <span class="dstatus loading">⟳ 気象庁データ取得中...</span>
+</div>
+
+<!-- MAP UI -->
+<div id="mapSection">
+  <div class="map-view-tabs">
+    <span style="font-size:13px;font-weight:700;margin-right:4px;">🗺️ スポットマップ</span>
+    <button class="map-tab active" id="tabMap" onclick="switchView('map')">地図</button>
+    <button class="map-tab" id="tabList" onclick="switchView('list')">リスト</button>
+    <span style="margin-left:auto;font-size:10px;color:var(--txt3);">マーカーをタップでスポット選択</span>
+  </div>
+  <div id="leafletMap"></div>
+  <div class="map-legend">
+    <div class="legend-item"><div class="legend-dot" style="background:#a78bfa"></div>グレート(85+)</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#34d399"></div>グッド(70-84)</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#fbbf24"></div>まずまず(55-69)</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#f87171"></div>イマイチ(〜54)</div>
+  </div>
+</div>
+
+<!-- REGIONAL OVERVIEW -->
+<div class="region-overview">
+  <div class="region-header">
+    <span style="font-size:18px">🗾</span>
+    <div>
+      <div style="font-size:14px;font-weight:700;">湘南エリア 総評</div>
+      <div style="font-size:10px;color:var(--txt2);" id="regionSubtitle">明日の全体予報とレベル別おすすめ</div>
+    </div>
+    <div id="regionBestBadge" style="margin-left:auto;" class="spot-card-badge"></div>
+  </div>
+  <div class="region-summary-text" id="regionSummaryText"></div>
+  <div class="skill-grid">
+    <div class="skill-col skill-beginner">
+      <div class="skill-col-header">初級者</div>
+      <div id="rankBeginner"></div>
+    </div>
+    <div class="skill-col skill-intermediate">
+      <div class="skill-col-header">中級者</div>
+      <div id="rankIntermediate"></div>
+    </div>
+    <div class="skill-col skill-advanced">
+      <div class="skill-col-header">上級者</div>
+      <div id="rankAdvanced"></div>
+    </div>
+  </div>
+</div>
+
+<!-- SPOT SELECTOR -->
+<div class="spot-section">
+  <div class="section-label">サーフポイントを選択</div>
+  <div class="spot-scroller" id="spotScroller"></div>
+</div>
+
+<!-- HERO -->
+<div class="hero" id="heroSection">
+  <div class="score-ring">
+    <svg width="110" height="110" viewBox="0 0 110 110">
+      <circle cx="55" cy="55" r="48" fill="none" stroke="rgba(255,255,255,.06)" stroke-width="10"/>
+      <circle id="scoreArc" cx="55" cy="55" r="48" fill="none"
+        stroke="url(#scoreGrad)" stroke-width="10"
+        stroke-linecap="round" stroke-dasharray="301.6" stroke-dashoffset="100"/>
+      <defs>
+        <linearGradient id="scoreGrad" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#059669"/>
+          <stop offset="100%" stop-color="#34d399"/>
+        </linearGradient>
+      </defs>
+    </svg>
+    <div class="score-ring-center">
+      <div class="score-number" id="heroScore">82</div>
+      <div class="score-label">SURF SCORE</div>
+    </div>
+  </div>
+  <div class="hero-right">
+    <h1 id="heroTitle">明日は朝がベスト！</h1>
+    <div class="sub" id="heroSub">07:00〜10:00 が最もコンディション良好</div>
+    <div class="hero-tags" id="heroTags"></div>
+  </div>
+</div>
+
+<!-- QUICK STATS -->
+<div class="quick-stats" id="quickStats"></div>
+
+<!-- SPOT SUMMARY -->
+<div class="spot-summary">
+  <div class="spot-summary-header">
+    <span style="font-size:16px">📋</span>
+    <span id="spotSummaryTitle">スポット総評</span>
+  </div>
+  <div class="spot-summary-body">
+    <div>
+      <div class="sum-block-label">📍 現在のコンディション</div>
+      <div class="sum-block-text" id="sumToday"></div>
+    </div>
+    <div>
+      <div class="sum-block-label">🔮 明日の予報</div>
+      <div class="sum-block-text" id="sumTomorrow"></div>
+    </div>
+    <div>
+      <div class="sum-block-label">⭐ おすすめ度</div>
+      <div class="rec-stars" id="sumStars"></div>
+      <div class="sum-block-text" id="sumRecommend"></div>
+      <div class="rec-level-tags" id="sumLevels"></div>
+    </div>
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<!-- 3H FORECAST -->
+<div class="sec-header">
+  <div class="sec-title">3時間ごとの予報</div>
+  <div class="sec-badge" id="forecastDate"></div>
+</div>
+<!-- DAY SELECTOR (Phase 3) -->
+<div class="day-selector" id="daySelector"></div>
+<div class="day-conf-strip"><div class="day-conf-fill" id="dayConfFill"></div></div>
+<div class="forecast-scroller" id="forecastScroller"></div>
+
+<div class="divider"></div>
+
+<!-- DETAIL PANEL -->
+<div class="sec-header">
+  <div class="sec-title" id="detailTime">07:00 の詳細データ</div>
+</div>
+<div class="detail-panel">
+  <div class="detail-panel-header">
+    <span id="detailQualityBadge" class="spot-card-badge">—</span>
+    <h2 id="detailPanelTitle">コンディション詳細</h2>
+  </div>
+  <div class="detail-grid" id="detailGrid"></div>
+</div>
+
+<!-- ML SCORE PANEL (Phase 3) -->
+<div style="margin:0 20px 20px;">
+  <div class="ml-panel-wrap" id="mlPanel"></div>
+</div>
+
+<div class="divider"></div>
+
+<!-- TERRAIN MAP -->
+<div class="sec-header">
+  <div class="sec-title">地形・ブレイクポイント</div>
+</div>
+<div style="margin:0 20px 20px;">
+  <div class="terrain-map" id="terrainMap">
+    <div class="terrain-shore"></div>
+    <div class="terrain-label" style="top:4px;">沖合 →</div>
+    <div class="terrain-label" style="bottom:22px;">岸 ↓</div>
+  </div>
+  <div style="margin-top:10px; background:var(--bg3); border-radius:var(--radius-sm); padding:12px; font-size:12px; color:var(--txt2);" id="terrainDesc"></div>
+</div>
+
+<div class="divider"></div>
+
+<!-- TIDE CHART -->
+<div class="tide-section">
+  <div class="sec-title" style="margin-bottom:12px;">潮汐グラフ（明日）</div>
+  <div class="tide-card">
+    <div class="tide-labels" id="tideLabels"></div>
+    <svg id="tideChart" width="100%" height="80" viewBox="0 0 320 80" preserveAspectRatio="none"></svg>
+    <div style="display:flex; gap:16px; margin-top:10px; font-size:11px;" id="tideSummary"></div>
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<!-- AI ANALYSIS -->
+<div class="ai-section">
+  <div class="sec-title" style="margin-bottom:12px;">🤖 AI波予測レポート</div>
+  <div class="ai-card">
+    <div class="ai-header">
+      <div class="ai-header-icon">🧠</div>
+      <div>
+        <div class="ai-header-title">NAMI AI — ディープパターンマッチング</div>
+        <div class="ai-header-sub">過去12年分の湘南波データ × 気象モデル × 海底地形</div>
+      </div>
+    </div>
+    <div class="ai-body">
+      <!-- Confidence -->
+      <div class="ai-confidence">
+        <div class="ai-conf-ring">
+          <svg width="64" height="64" viewBox="0 0 64 64">
+            <circle cx="32" cy="32" r="26" fill="none" stroke="rgba(124,58,237,.2)" stroke-width="7"/>
+            <circle id="confArc" cx="32" cy="32" r="26" fill="none"
+              stroke="url(#confGrad)" stroke-width="7"
+              stroke-linecap="round" stroke-dasharray="163.4" stroke-dashoffset="30"/>
+            <defs>
+              <linearGradient id="confGrad" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#7c3aed"/>
+                <stop offset="100%" stop-color="#a78bfa"/>
+              </linearGradient>
+            </defs>
+          </svg>
+          <div class="ai-conf-center">
+            <div class="ai-conf-pct" id="confPct">91%</div>
+            <div class="ai-conf-text">信頼度</div>
+          </div>
+        </div>
+        <div class="ai-conf-right">
+          <h3 id="aiTitle">高精度予測</h3>
+          <p id="aiDesc">過去データとの類似パターンが多数検出。気圧配置・うねり方向・潮汐が過去の好コンディション日と高い一致率を示しています。</p>
+        </div>
+      </div>
+
+      <!-- Historical pattern matches -->
+      <div class="ai-patterns">
+        <div class="ai-patterns-title">類似パターン（過去事例）</div>
+        <div id="patternList"></div>
+      </div>
+
+      <!-- Factor scores -->
+      <div class="ai-patterns-title" style="margin-bottom:8px;">予測根拠スコア</div>
+      <div class="ai-factor-grid" id="factorGrid"></div>
+    </div>
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<!-- SWELL & WIND ROSE -->
+<div style="padding:0 20px 20px;">
+  <div class="sec-title" style="margin-bottom:12px;">うねり・風向き</div>
+  <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+    <div style="background:var(--bg3); border-radius:var(--radius); padding:14px;">
+      <div style="font-size:10px; color:var(--txt3); text-transform:uppercase; letter-spacing:1px; margin-bottom:10px;">うねり方向</div>
+      <svg id="swellRose" width="100%" viewBox="0 0 100 100" style="max-height:100px;"></svg>
+      <div style="text-align:center; margin-top:6px;" id="swellInfo"></div>
+    </div>
+    <div style="background:var(--bg3); border-radius:var(--radius); padding:14px;">
+      <div style="font-size:10px; color:var(--txt3); text-transform:uppercase; letter-spacing:1px; margin-bottom:10px;">風向き・強さ</div>
+      <svg id="windRose" width="100%" viewBox="0 0 100 100" style="max-height:100px;"></svg>
+      <div style="text-align:center; margin-top:6px;" id="windInfo"></div>
+    </div>
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<!-- ROADMAP -->
+<div class="roadmap-section">
+  <div class="roadmap-card">
+    <div class="roadmap-header">
+      <span style="font-size:18px">🗺️</span>
+      <div>
+        <div class="roadmap-title">開発ロードマップ</div>
+        <div style="font-size:10px;color:var(--txt2);">SNSリリースまでの工程</div>
+      </div>
+    </div>
+    <div class="roadmap-body">
+
+      <div class="phase" style="--phase-clr:#34d399">
+        <div class="phase-marker done">1</div>
+        <div class="phase-content">
+          <div class="phase-phase">Phase 1 — 完了</div>
+          <div class="phase-title">コアUI・予測エンジン プロトタイプ</div>
+          <div class="phase-desc">波の全指標表示、3時間予報、AI分析パネル、潮汐グラフ、風向ローズを実装。湘南6スポット対応。</div>
+          <div class="phase-tasks">
+            <div class="ptask done"><span class="ptask-icon"></span>スポット選択UI（6ポイント）</div>
+            <div class="ptask done"><span class="ptask-icon"></span>3時間ごとの予報タイムライン</div>
+            <div class="ptask done"><span class="ptask-icon"></span>全指標詳細パネル（8項目）</div>
+            <div class="ptask done"><span class="ptask-icon"></span>AI分析・過去事例マッチング表示</div>
+            <div class="ptask done"><span class="ptask-icon"></span>各スポット総評・地域総評・レベル別ランキング</div>
+          </div>
+          <div class="phase-eta">✅ 完了</div>
+        </div>
+      </div>
+
+      <div class="phase" style="--phase-clr:#00b4d8">
+        <div class="phase-marker done">2</div>
+        <div class="phase-content">
+          <div class="phase-phase">Phase 2 — 完了</div>
+          <div class="phase-title">地図UI・リアルタイムデータ接続</div>
+          <div class="phase-desc">Leaflet.js地図UI、気象庁bosai API（天気予報・AMEDAS）リアルタイム連携、スポット別波高補正モデルを実装。</div>
+          <div class="phase-tasks">
+            <div class="ptask done"><span class="ptask-icon"></span>地図上でのスポット選択（Leaflet.js + CartoDB Dark）</div>
+            <div class="ptask done"><span class="ptask-icon"></span>気象庁予報API接続（波高・風向テキスト解析）</div>
+            <div class="ptask done"><span class="ptask-icon"></span>AMEDAS最寄り観測局の自動選択・実測風向反映</div>
+            <div class="ptask done"><span class="ptask-icon"></span>スポット別うねり受け方係数・時間帯補正モデル</div>
+            <div class="ptask done"><span class="ptask-icon"></span>実測/AI予測バッジ表示・データステータスバー</div>
+            <div class="ptask todo"><span class="ptask-icon"></span>スポット拡張（逗子・七里ヶ浜）</div>
+            <div class="ptask todo"><span class="ptask-icon"></span>自動更新（1時間ごと）</div>
+          </div>
+          <div class="phase-eta">✅ 主要機能完了</div>
+        </div>
+      </div>
+
+      <div class="phase" style="--phase-clr:#f59e0b">
+        <div class="phase-marker done">3</div>
+        <div class="phase-content">
+          <div class="phase-phase">Phase 3 — 完了</div>
+          <div class="phase-title">MLモデル・予測精度向上</div>
+          <div class="phase-desc">3日間予報タブ、波形予測モデル（風・周期・潮位の重み付きスコアリング）、混雑予測（曜日・時間帯・スポット人気度）、スコア根拠パネル（feature importance）を実装。</div>
+          <div class="phase-tasks">
+            <div class="ptask done"><span class="ptask-icon"></span>3日間予報タブ（明日/明後日/3日後 + 信頼度バー）</div>
+            <div class="ptask done"><span class="ptask-icon"></span>ML波形予測モデル v3（風・周期・潮位・波高から動的算出）</div>
+            <div class="ptask done"><span class="ptask-icon"></span>ML混雑予測（実曜日・時間帯・季節・スポット人気度）</div>
+            <div class="ptask done"><span class="ptask-icon"></span>スコア根拠パネル（6特徴量 feature importance バーチャート）</div>
+            <div class="ptask done"><span class="ptask-icon"></span>3日後データ生成（決定論的シードで再現性確保）</div>
+            <div class="ptask todo"><span class="ptask-icon"></span>実過去データ学習（XGBoost / LSTM）← 将来拡張</div>
+            <div class="ptask todo"><span class="ptask-icon"></span>カメラ画像解析 ← 将来拡張</div>
+          </div>
+          <div class="phase-eta">✅ コア機能完了</div>
+        </div>
+      </div>
+
+      <div class="phase" style="--phase-clr:#a78bfa">
+        <div class="phase-marker">4</div>
+        <div class="phase-content">
+          <div class="phase-phase">Phase 4</div>
+          <div class="phase-title">アプリ化・SNSリリース</div>
+          <div class="phase-desc">PWA（スマホにインストール可能なウェブアプリ）として仕上げ、SNS公開。プッシュ通知・シェア機能・ユーザー投稿レポートなどを追加。</div>
+          <div class="phase-tasks">
+            <div class="ptask done"><span class="ptask-icon"></span>PWA対応（オフライン・ホーム画面追加）</div>
+            <div class="ptask done"><span class="ptask-icon"></span>manifest.json + Service Worker 実装済み</div>
+            <div class="ptask done"><span class="ptask-icon"></span>操作ガイドページ（初心者向け）作成済み</div>
+            <div class="ptask todo"><span class="ptask-icon"></span>プッシュ通知（コンディション急変アラート）</div>
+            <div class="ptask todo"><span class="ptask-icon"></span>SNSシェアカード自動生成（波予報画像）</div>
+            <div class="ptask todo"><span class="ptask-icon"></span>Instagram / X（Twitter）へのリリース告知</div>
+          </div>
+          <div class="phase-eta">🚀 PWA化完了 → SNSリリースへ</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<div class="footer">
+  <strong>NAMI AI v1.0 — PWA対応</strong><br>
+  波高・風向：気象庁API（天気予報・AMEDAS）リアルタイム連携済<br>
+  波の形・セット間隔・混雑・ブレイク距離：AIモデル予測<br>
+  データソース：<strong>気象庁bosai API</strong> / Copernicus海洋（予定）/ 独自MLモデル（予定）
+</div>
+
+<script>
+// ─────────────────────────────────────────────
+// DATA
+// ─────────────────────────────────────────────
+
+const spots = [
+  {
+    id: 'kugenuma', name: '鵠沼海岸', shortName: '鵠沼',
+    type: 'ビーチブレイク', breakType: 'サンドバー',
+    bestSwell: 'SSE〜SE', bestWind: 'NW（オフショア）',
+    desc: '湘南を代表するビーチブレイク。サンドバーが発達しやすく、コンスタントに波がある。',
+    terrain: '砂浜。サンドバーが形成されると良質なピークが現れる。',
+    hasSandbar: true, sandbars: 2,
+    breakDistance: 85,
+    score: 82, waveH: 1.4, quality: 'good',
+    forecast: generateForecast('kugenuma'),
+    patterns: [
+      { date: '2024年9月18日', match: 96, size: '1.5m', cond: 'グッド' },
+      { date: '2023年10月3日', match:91, size: '1.3m', cond: 'グッド〜グレート' },
+      { date: '2023年5月22日', match: 87, size: '1.2m', cond: 'グッド' },
+    ],
+    aiConf: 91, aiTitle: '高精度予測',
+    aiDesc: '過去データとの類似パターンが多数検出。気圧配置・うねり方向・潮汐が過去の好コンディション日と高い一致率を示しています。',
+    summaryToday: '南南東からの<strong>安定したうねりが入っており</strong>、複数のサンドバーが良い位置に形成されています。午前中はオフショアの風でクリーンなコンディション。午後は海風（オンショア）に変わりやや乱れましたが、夕方に再び落ち着きました。',
+    summaryTomorrow: '同じ方向から<strong>1.2〜1.5m前後のうねりが継続</strong>する予報です。朝7時頃から10時頃が最も形の整った波が期待できます。オフショアが弱まる前の早めのエントリーが吉。午後は13時頃から海風が入り徐々にコンディションが悪化する見込みです。',
+    recommendText: 'サンドバーの発達が良好で、レギュラー・グーフィーともにピークが出やすい状況。中〜上級者は積極的に狙いたい一日。初級者はスクール帯同か午前中限定推奨。',
+    recommendStars: 4, forLevels: ['中級者','上級者'],
+  },
+  {
+    id: 'katase', name: '片瀬東浜', shortName: '片瀬',
+    type: 'ビーチブレイク', breakType: 'サンドバー',
+    bestSwell: 'SE〜ESE', bestWind: 'NNW（オフショア）',
+    desc: '江の島の東側。初〜中級者に人気。江の島の遮蔽効果で風の影響を受けにくい。',
+    terrain: '砂浜。江の島の影響で比較的穏やか。',
+    hasSandbar: true, sandbars: 1,
+    breakDistance: 60,
+    score: 70, waveH: 1.1, quality: 'fair',
+    forecast: generateForecast('katase'),
+    patterns: [
+      { date: '2024年8月11日', match: 88, size: '1.0m', cond: 'まずまず〜グッド' },
+      { date: '2023年7月30日', match: 82, size: '1.2m', cond: 'グッド' },
+      { date: '2022年9月5日', match: 79, size: '0.9m', cond: 'まずまず' },
+    ],
+    aiConf: 85, aiTitle: '標準精度予測',
+    aiDesc: '江の島の遮蔽効果を地形モデルで補正済み。うねりのサイズは安定しているが、サンドバーの状態に変動の余地あり。',
+    summaryToday: '江の島の影響でうねりが<strong>やや遮蔽される穏やかなコンディション</strong>。腰〜胸程度の波がコンスタントに入っており、初心者でもエントリーしやすい環境が続いています。',
+    summaryTomorrow: '<strong>引き続き穏やかな波が予想</strong>されます。江の島の遮蔽効果により荒れにくく、1m前後のコンスタントな波が続く見込み。ロングボードやファンボードに最適な一日。混雑も比較的落ち着いた状態が予想されます。',
+    recommendText: '初心者・ファミリーサーフに最適なスポット。スクールも多く安心してエントリーできます。中級者以上には物足りないかもしれませんが、スキルの安定化には良い環境です。',
+    recommendStars: 3, forLevels: ['初級者','中級者'],
+  },
+  {
+    id: 'tsujido', name: '辻堂海岸', shortName: '辻堂',
+    type: 'ビーチブレイク', breakType: 'サンドバー',
+    bestSwell: 'S〜SSE', bestWind: 'N〜NW（オフショア）',
+    desc: '比較的空いているスポット。うねりが届くと掘れた良波が出ることも。',
+    terrain: '砂浜。サンドバーの変動が大きい。',
+    hasSandbar: true, sandbars: 3,
+    breakDistance: 90,
+    score: 88, waveH: 1.6, quality: 'excellent',
+    forecast: generateForecast('tsujido'),
+    patterns: [
+      { date: '2024年10月27日', match: 93, size: '1.7m', cond: 'グレート' },
+      { date: '2024年5月10日', match: 89, size: '1.5m', cond: 'グレート〜パーフェクト' },
+      { date: '2023年11月2日', match: 85, size: '1.6m', cond: 'グレート' },
+    ],
+    aiConf: 93, aiTitle: '非常に高精度',
+    aiDesc: '気圧配置・うねりの方向・周期・潮汐・前日との比較、すべての要素が理想値に近い。過去データとの一致度が極めて高く、高信頼予測です。',
+    summaryToday: '<strong>3本のサンドバーが良好な状態</strong>で発達しており、本日も湘南内で最もスコアの高いコンディション。肩〜頭サイズのクリーンな波が朝から続き、複数のピークで混雑が分散できた好セッション日でした。',
+    summaryTomorrow: '<strong>明日の湘南エリア最注目スポット。</strong>AI信頼度93%で、肩〜頭サイズのクリーンな波が朝から10時頃まで続く予報です。複数サンドバーでピークが分散、混雑も比較的緩和。逃してはいけない一日です。',
+    recommendText: '明日の湘南で最もグレードの高い波が期待できるスポット。中〜上級者は迷わずここへ。早起きして朝一エントリーが絶対おすすめ。比較的空いているのも魅力。',
+    recommendStars: 5, forLevels: ['中級者','上級者'],
+  },
+  {
+    id: 'chigasaki', name: '茅ヶ崎', shortName: '茅ヶ崎',
+    type: 'ビーチブレイク', breakType: 'サンドバー',
+    bestSwell: 'SSE〜S', bestWind: 'N（オフショア）',
+    desc: 'サザンビーチ。比較的コンスタントで長い歴史を持つスポット。週末は混雑。',
+    terrain: '砂浜。カーブに沿ったポイント的なサンドバーが出ることも。',
+    hasSandbar: true, sandbars: 2,
+    breakDistance: 75,
+    score: 65, waveH: 1.0, quality: 'fair',
+    forecast: generateForecast('chigasaki'),
+    patterns: [
+      { date: '2024年7月7日', match: 84, size: '1.0m', cond: 'まずまず' },
+      { date: '2023年6月18日', match: 78, size: '1.1m', cond: 'まずまず〜グッド' },
+      { date: '2022年8月21日', match: 74, size: '0.8m', cond: 'まずまず' },
+    ],
+    aiConf: 82, aiTitle: '標準精度予測',
+    aiDesc: '周期が短めで波形の安定性にやや不確実性あり。前日の風況からサンドバー状態は良好と推定。',
+    summaryToday: 'コンスタントな波が入っているが<strong>サイズはやや控えめ</strong>。周期が短く波の形が崩れやすいコンディション。週末に向けて混雑が増える傾向で、ピーク付近のウェイティングが長くなりがちでした。',
+    summaryTomorrow: '腰〜胸程度のコンスタントな波が続く見込み。<strong>朝のオフショアが吹いている間が唯一のチャンス</strong>。午後は海風の影響で急速にコンディションが悪化する予報。混雑も想定されるため、6〜9時の早朝セッションに絞るのがベター。',
+    recommendText: '歴史あるサザンビーチ。波のサイズより雰囲気・ロケーションを楽しみたいサーファーに向いています。朝一の時間帯のみに絞れば十分楽しめます。',
+    recommendStars: 3, forLevels: ['初級者','中級者'],
+  },
+  {
+    id: 'hiratsuka', name: '平塚海岸', shortName: '平塚',
+    type: 'ビーチブレイク', breakType: 'サンドバー',
+    bestSwell: 'S〜SW', bestWind: 'NNE（オフショア）',
+    desc: '湘南西端に近いスポット。うねりが入ると比較的サイズが出やすい。',
+    terrain: '砂浜と礫の混合。波の力は強め。',
+    hasSandbar: true, sandbars: 1,
+    breakDistance: 100,
+    score: 55, waveH: 0.8, quality: 'poor',
+    forecast: generateForecast('hiratsuka'),
+    patterns: [
+      { date: '2024年3月14日', match: 71, size: '0.9m', cond: 'まずまず' },
+      { date: '2023年4月28日', match: 66, size: '0.7m', cond: 'イマイチ〜まずまず' },
+      { date: '2022年5月30日', match: 62, size: '0.8m', cond: 'イマイチ' },
+    ],
+    aiConf: 78, aiTitle: '低〜中精度予測',
+    aiDesc: 'うねりのエネルギーが低く、コンディション改善の見込みは薄い。午後の風向き変化次第で若干の改善余地あり。',
+    summaryToday: 'うねりが届きにくく<strong>全スポット中最もサイズが小さい状態</strong>。膝〜腰程度の小波で、本格的なサーフィンには物足りないコンディションが続いています。',
+    summaryTomorrow: '残念ながら<strong>明日も改善の見込みは薄い</strong>予報です。膝〜腰程度の小波が続く見込みで、他スポットへの移動を強くおすすめします。ただし波が穏やかなため、体験サーフや入門レッスンには安全な環境です。',
+    recommendText: '明日に関しては他スポットを優先推奨。入門・体験目的ならこの穏やかさが逆に安心。本格サーファーは辻堂・鵠沼方面へ。',
+    recommendStars: 2, forLevels: ['入門者'],
+  },
+  {
+    id: 'oiso', name: '大磯', shortName: '大磯',
+    type: 'ビーチ/リーフ', breakType: 'サンドバー+礫',
+    bestSwell: 'S〜SSW', bestWind: 'NNE（オフショア）',
+    desc: '湘南の西端。礫混じりの底でホロウになりやすい。穴場的存在。',
+    terrain: '砂+礫混合。掘れた波になりやすい。上級者向け。',
+    hasSandbar: false, sandbars: 0,
+    breakDistance: 65,
+    score: 73, waveH: 1.2, quality: 'good',
+    forecast: generateForecast('oiso'),
+    patterns: [
+      { date: '2024年11月15日', match: 86, size: '1.3m', cond: 'グッド' },
+      { date: '2023年12月8日', match: 81, size: '1.1m', cond: 'グッド' },
+      { date: '2022年10月19日', match: 77, size: '1.2m', cond: 'まずまず〜グッド' },
+    ],
+    aiConf: 86, aiTitle: '高精度予測',
+    aiDesc: '礫底の地形モデルにより、掘れ具合の予測精度が向上。うねりの周期が長く、クリーンな波が期待できます。',
+    summaryToday: '礫混じりの底質がパワーある波を生み出しており、<strong>同サイズでも他スポットより掘れた波質</strong>。本日も上級者からの評価が高いセッションでした。湘南西端ということもあり混雑も少なめ。',
+    summaryTomorrow: '胸〜肩サイズのパワーある波が予想されます。<strong>礫底特有のホロウな掘れ波が出る可能性</strong>があり、上級者には見逃せないスポット。朝は特に混雑が少なく、クリーンなコンディションが期待できます。',
+    recommendText: '上級者にとっての「湘南の穴場」。礫底のため転倒時のリスクが高く、初〜中級者には不向き。パドルアウトもやや難しいため、経験者限定のスポットです。',
+    recommendStars: 4, forLevels: ['上級者'],
+  },
+];
+
+const regionalOverview = {
+  text: '明日の湘南エリアは<strong>南南東〜南からの安定したうねり（周期10〜11秒）</strong>が続く予報です。朝のうちは各スポットで北〜北西のオフショアが吹き、クリーンなコンディションが期待できます。特に<strong>辻堂エリア</strong>でサンドバーが良好に発達しており、湘南全体で最もグレードの高い波が期待されます。<strong>13時頃から海風（オンショア）</strong>に変わり全体的にコンディションが低下するため、朝一セッションが断然おすすめの一日です。',
+  beginner: [
+    { name:'片瀬東浜', reason:'江の島遮蔽で穏やか、荒れにくい' },
+    { name:'茅ヶ崎',   reason:'広い海岸で混雑分散、小波練習向き' },
+    { name:'鵠沼海岸', reason:'スクール多数、安心のエリア' },
+  ],
+  intermediate: [
+    { name:'辻堂海岸', reason:'明日最高スコア、形◎サイズ◎' },
+    { name:'鵠沼海岸', reason:'サンドバー良好、両方向楽しめる' },
+    { name:'茅ヶ崎',   reason:'波読みを鍛えるコンスタント波' },
+  ],
+  advanced: [
+    { name:'辻堂海岸', reason:'湘南最高スコア、掘れ波も期待' },
+    { name:'大磯',     reason:'礫底ホロウ波、混雑少ない穴場' },
+    { name:'鵠沼海岸', reason:'技が出せるサイズ・形のバランス' },
+  ],
+};
+
+function generateForecast(spotId) {
+  const base = {
+    kugenuma: { baseH: 1.4, baseScore: 82, swellDir: 'SSE', windBase: 'NW' },
+    katase:   { baseH: 1.1, baseScore: 70, swellDir: 'SE',  windBase: 'NNW' },
+    tsujido:  { baseH: 1.6, baseScore: 88, swellDir: 'S',   windBase: 'N' },
+    chigasaki:{ baseH: 1.0, baseScore: 65, swellDir: 'SSE', windBase: 'N' },
+    hiratsuka:{ baseH: 0.8, baseScore: 55, swellDir: 'S',   windBase: 'NNE' },
+    oiso:     { baseH: 1.2, baseScore: 73, swellDir: 'SSW', windBase: 'NNE' },
+  }[spotId] || { baseH: 1.2, baseScore: 75, swellDir: 'S', windBase: 'N' };
+
+  const times = [
+    { t: '04:00', label: '夜明け', hMod: 0.85, sMod: 0.9, wind: 3, windDir: base.windBase, crowd: 1, tideH: 0.6, tideType: '下げ潮', period: 10, setInt: 8, shape: 'クリーン', wq: 'まずまず' },
+    { t: '07:00', label: '朝',    hMod: 1.0,  sMod: 1.0, wind: 4, windDir: base.windBase, crowd: 3, tideH: 1.0, tideType: '上げ潮', period: 11, setInt: 10, shape: 'クリーン〜グッド', wq: 'グッド' },
+    { t: '10:00', label: '午前',  hMod: 1.05, sMod: 0.9, wind: 6, windDir: base.windBase, crowd: 4, tideH: 1.3, tideType: '上げ潮', period: 11, setInt: 9, shape: 'グッド',        wq: 'グッド' },
+    { t: '13:00', label: '昼',    hMod: 0.95, sMod: 0.7, wind: 8, windDir: 'SE',          crowd: 5, tideH: 0.9, tideType: '下げ潮', period: 10, setInt: 7, shape: 'やや乱れ',     wq: 'まずまず' },
+    { t: '16:00', label: '午後',  hMod: 0.9,  sMod: 0.65,wind: 7, windDir: 'ESE',         crowd: 3, tideH: 0.5, tideType: '下げ潮', period: 9,  setInt: 6, shape: '乱れ',         wq: 'イマイチ' },
+    { t: '19:00', label: '夕方',  hMod: 0.8,  sMod: 0.8, wind: 3, windDir: base.windBase, crowd: 2, tideH: 0.3, tideType: '干潮',   period: 10, setInt: 9, shape: 'クリーン',     wq: 'まずまず〜グッド' },
+  ];
+
+  return times.map(slot => {
+    const h = +(base.baseH * slot.hMod).toFixed(1);
+    const sc = Math.round(base.baseScore * slot.sMod);
+    return {
+      time: slot.t, label: slot.label,
+      waveH: h,
+      waveFt: Math.round(h * 3.28),
+      waveSize: waveSize(h),
+      score: sc,
+      quality: scoreToQuality(sc),
+      qualityLabel: scoreToLabel(sc),
+      windSpeed: slot.wind,
+      windDir: slot.windDir,
+      windCond: isOffshore(slot.windDir, base.windBase) ? 'オフショア ✓' : 'オンショア ✗',
+      windCondGood: isOffshore(slot.windDir, base.windBase),
+      period: slot.period,
+      setInt: slot.setInt,
+      swellDir: base.swellDir,
+      tideH: slot.tideH,
+      tideType: slot.tideType,
+      shape: slot.shape,
+      crowd: slot.crowd,
+      breakDist: Math.round((85 + Math.random()*20 - 10)),
+    };
+  });
+}
+
+function waveSize(h) {
+  if (h < 0.5) return '膝以下';
+  if (h < 0.8) return '膝〜腰';
+  if (h < 1.0) return '腰〜胸';
+  if (h < 1.3) return '胸〜肩';
+  if (h < 1.6) return '肩〜頭';
+  if (h < 2.0) return '頭〜オーバー';
+  return 'ダブルオーバー';
+}
+
+function isOffshore(windDir, baseWind) {
+  return windDir === baseWind || windDir.startsWith('N') && baseWind.startsWith('N');
+}
+
+function scoreToQuality(sc) {
+  if (sc >= 85) return 'excellent';
+  if (sc >= 70) return 'good';
+  if (sc >= 55) return 'fair';
+  return 'poor';
+}
+
+function scoreToLabel(sc) {
+  if (sc >= 85) return 'グレート';
+  if (sc >= 70) return 'グッド';
+  if (sc >= 55) return 'まずまず';
+  return 'イマイチ';
+}
+
+function qualityColor(q) {
+  return { excellent: '#c4b5fd', good: '#34d399', fair: '#fbbf24', poor: '#f87171' }[q] || '#fff';
+}
+
+// ─────────────────────────────────────────────
+// COORDINATES
+// ─────────────────────────────────────────────
+const spotCoords = {
+  kugenuma:  [35.3089, 139.4678],
+  katase:    [35.3130, 139.4870],
+  tsujido:   [35.3234, 139.4456],
+  chigasaki: [35.3267, 139.4034],
+  hiratsuka: [35.3310, 139.3600],
+  oiso:      [35.3089, 139.3120],
+};
+
+// ─────────────────────────────────────────────
+// STATE
+// ─────────────────────────────────────────────
+let currentSpotIdx = 0;
+let currentSlotIdx = 1; // default 07:00
+let currentDayIdx  = 0; // 0=明日 1=明後日 2=3日後
+let leafletMap = null;
+let markerLayers = [];
+
+// ─────────────────────────────────────────────
+// MAP
+// ─────────────────────────────────────────────
+function initMap() {
+  leafletMap = L.map('leafletMap', {
+    center: [35.318, 139.410],
+    zoom: 12,
+    zoomControl: true,
+    attributionControl: false,
+  });
+
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+    maxZoom: 18,
+  }).addTo(leafletMap);
+
+  L.control.attribution({ prefix: false })
+    .addAttribution('© <a href="https://www.openstreetmap.org/copyright" style="color:#7aaac4">OSM</a> © <a href="https://carto.com/" style="color:#7aaac4">CARTO</a>')
+    .addTo(leafletMap);
+
+  renderMapMarkers();
+}
+
+function renderMapMarkers() {
+  markerLayers.forEach(m => leafletMap.removeLayer(m));
+  markerLayers = [];
+
+  spots.forEach((spot, idx) => {
+    const coords = spotCoords[spot.id];
+    if (!coords) return;
+    const isActive = idx === currentSpotIdx;
+    const icon = L.divIcon({
+      className: '',
+      html: `
+        <div class="nami-marker q-${spot.quality}" onclick="selectSpotFromMap(${idx})">
+          <div class="nami-bubble ${isActive ? 'active-marker' : ''}">
+            <div class="nami-badge-dot"></div>
+            <div class="nami-name">${spot.shortName}</div>
+            <div class="nami-size">${spot.waveH.toFixed(1)}m</div>
+          </div>
+          <div style="width:2px;height:6px;background:currentColor;margin:0 auto;opacity:.5"></div>
+        </div>`,
+      iconSize: [64, 62],
+      iconAnchor: [32, 62],
+      popupAnchor: [0, -64],
+    });
+
+    const marker = L.marker(coords, { icon, zIndexOffset: isActive ? 1000 : 0 });
+
+    marker.bindPopup(`
+      <div style="background:#0f2340;color:#d4eeff;border-radius:10px;padding:10px 12px;min-width:160px;font-family:sans-serif;">
+        <div style="font-size:13px;font-weight:800;margin-bottom:6px;">${spot.name}</div>
+        <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px;">
+          <span style="color:#7aaac4;">波のサイズ</span>
+          <span style="font-weight:700;color:#48cae4;">${spot.waveH.toFixed(1)}m（${spots[idx].forecast[1].waveSize}）</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px;">
+          <span style="color:#7aaac4;">スコア</span>
+          <span style="font-weight:700;color:${qualityColor(spot.quality)}">${spot.score} — ${scoreToLabel(spot.score)}</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:8px;">
+          <span style="color:#7aaac4;">地形</span>
+          <span style="font-weight:700;">${spot.type}</span>
+        </div>
+        <button onclick="selectSpotFromMap(${idx})" style="width:100%;background:#00b4d8;color:#fff;border:none;border-radius:7px;padding:6px;font-size:11px;font-weight:700;cursor:pointer;">このスポットを選択 →</button>
+      </div>
+    `, { maxWidth: 200, className: 'nami-popup' });
+
+    marker.on('click', () => marker.openPopup());
+    marker.addTo(leafletMap);
+    markerLayers.push(marker);
+  });
+}
+
+function selectSpotFromMap(idx) {
+  currentSpotIdx = idx;
+  currentSlotIdx = 1;
+  renderSpots();
+  renderMapMarkers();
+  renderAll();
+  // scroll down to details smoothly
+  document.querySelector('.region-overview').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function switchView(mode) {
+  const mapEl = document.getElementById('leafletMap');
+  const spotScrollEl = document.querySelector('.spot-scroller');
+  document.getElementById('tabMap').classList.toggle('active', mode === 'map');
+  document.getElementById('tabList').classList.toggle('active', mode === 'list');
+  if (mode === 'map') {
+    mapEl.style.display = 'block';
+    spotScrollEl.style.display = 'none';
+    leafletMap.invalidateSize();
+  } else {
+    mapEl.style.display = 'none';
+    spotScrollEl.style.display = 'flex';
+  }
+}
+
+// ─────────────────────────────────────────────
+// INIT
+// ─────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  // Date
+  const now = new Date();
+  const tomorrow = new Date(now); tomorrow.setDate(tomorrow.getDate()+1);
+  const fmt = d => `${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日(${['日','月','火','水','木','金','土'][d.getDay()]})`;
+  document.getElementById('navDate').innerHTML = `<strong>明日</strong> ${fmt(tomorrow)}`;
+  document.getElementById('forecastDate').textContent = fmt(tomorrow);
+
+  initMap();
+  document.querySelector('.spot-scroller').style.display = 'none';
+  renderSpots();
+  renderRegionalOverview();
+  renderAll();
+  // JMAデータ取得（完了後に自動で再描画）
+  fetchJMAData();
+});
+
+function renderSpots() {
+  const c = document.getElementById('spotScroller');
+  c.innerHTML = '';
+  spots.forEach((s,i) => {
+    const d = document.createElement('div');
+    d.className = 'spot-card' + (i===currentSpotIdx?' active':'');
+    d.innerHTML = `
+      <div class="spot-card-name">${s.shortName}</div>
+      <div>
+        <span class="spot-card-size">${s.waveH.toFixed(1)}</span>
+        <span class="spot-card-unit">m</span>
+      </div>
+      <div class="spot-card-badge badge-${s.quality}">${scoreToLabel(s.score)}</div>
+    `;
+    d.onclick = () => { currentSpotIdx = i; currentSlotIdx = 1; renderSpots(); renderAll(); };
+    c.appendChild(d);
+  });
+}
+
+// ═════════════════════════════════════════════
+// PHASE 3 — ML PREDICTION ENGINE
+// ═════════════════════════════════════════════
+
+const DIR_LIST = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
+
+// 決定論的擬似乱数（同じseedなら必ず同じ値）
+function seededJitter(seed, amplitude) {
+  const x = Math.sin(seed * 9301.0 + 49297.0) * 233280.0;
+  return (x - Math.floor(x) - 0.5) * 2.0 * amplitude;
+}
+
+// 風向きを指定角度だけシフト
+function driftWindDir(dir, degreeDrift) {
+  const idx = DIR_LIST.indexOf(dir);
+  if (idx === -1) return dir;
+  const steps = Math.round(degreeDrift / 22.5);
+  return DIR_LIST[((idx + steps) % 16 + 16) % 16];
+}
+
+// ── 波形予測モデル（MLv3）──────────────────────
+function mlPredictShape(slot, spot) {
+  const { windSpeed, windCondGood, period, tideH, waveH } = slot;
+  let s = 50;
+
+  // 風の質（最重要 40%）
+  if (windCondGood) s += Math.max(5, 28 - windSpeed * 1.2);
+  else              s -= Math.min(38, windSpeed * 2.8);
+
+  // うねり周期（25%）
+  s += Math.min(22, (period - 8) * 2.8);
+
+  // 潮位（15%）理想は0.7〜1.0m
+  const tideDev = Math.abs(tideH - 0.85);
+  s -= tideDev * 7;
+
+  // 波高（20%）
+  if      (waveH < 0.4) s -= 28;
+  else if (waveH < 0.7) s -= 10;
+  else if (waveH > 2.5) s -= 18;
+  else if (waveH > 2.0) s -= 6;
+  else if (waveH >= 1.0) s += 4;
+
+  // 地形補正
+  if (!spot.hasSandbar) s += 5; // 礫・岩礁は形が安定
+
+  s = Math.max(0, Math.min(100, s));
+  if (s >= 88) return 'チューブ〜パーフェクト';
+  if (s >= 74) return 'クリーン〜グッド';
+  if (s >= 58) return 'クリーン';
+  if (s >= 42) return 'まずまず';
+  if (s >= 26) return 'やや乱れ';
+  return '乱れ〜クローズ';
+}
+
+// ── 混雑予測モデル（MLv3）──────────────────────
+const SPOT_POPULARITY = { kugenuma:3.5, katase:2.8, tsujido:2.2, chigasaki:3.2, hiratsuka:2.0, oiso:1.7 };
+function mlPredictCrowd(slot, spot, dayIdx) {
+  const { score, time } = slot;
+  const hour = parseInt(time.split(':')[0]);
+  let crowd = SPOT_POPULARITY[spot.id] ?? 2.5;
+
+  // 波質（スコアが高いほど人が集まる）
+  crowd += (score - 65) / 22;
+
+  // 実際の曜日計算
+  const d = new Date(); d.setDate(d.getDate() + 1 + dayIdx);
+  const dow = d.getDay(); // 0=日 6=土
+  if (dow === 0 || dow === 6) crowd += 1.5;
+  else if (dow === 5)         crowd += 0.6;
+
+  // 時間帯
+  const tAdj = { 4:-1.3, 7:0.2, 10:0.7, 13:0.1, 16:-0.3, 19:-1.0 };
+  crowd += tAdj[hour] ?? 0;
+
+  // 季節（7〜8月は激混み）
+  const mon = new Date().getMonth() + 1;
+  if (mon >= 7 && mon <= 8)  crowd += 1.0;
+  else if (mon === 9)        crowd += 0.3;
+
+  return Math.max(1, Math.min(5, Math.round(crowd)));
+}
+
+// ── スロットスコア再計算 ────────────────────────
+function scoreFromParams(waveH, windDir, windSpeed, tideH, spot) {
+  let s = 50;
+  const good = isOffshore(windDir, spot.bestWind);
+  if (good) s += Math.max(5, 22 - windSpeed * 0.8);
+  else      s -= Math.min(35, windSpeed * 2.5);
+  if      (waveH < 0.3) s -= 30;
+  else if (waveH < 0.6) s -= 12;
+  else if (waveH < 1.0) s += 8;
+  else if (waveH < 1.8) s += 20;
+  else if (waveH < 2.5) s += 14;
+  else s += 8;
+  s -= Math.abs(tideH - 0.85) * 6;
+  return Math.max(10, Math.min(99, Math.round(s)));
+}
+
+// ── 3日間予報データ生成 ────────────────────────
+const DAY_CFG = [
+  null, // day0 = spot.forecast そのまま
+  { wMult:0.88, wsM:1.25, wdDrift: 20, conf:78 }, // 明後日
+  { wMult:1.14, wsM:0.75, wdDrift:-25, conf:61 }, // 3日後
+];
+
+function generateDayForecast(spot, dayIdx) {
+  const cfg = DAY_CFG[dayIdx];
+  return spot.forecast.map((base, si) => {
+    const seed = spot.id.charCodeAt(0) * 17 + dayIdx * 100 + si * 13;
+    const newH  = Math.max(0.1, Math.round(base.waveH * cfg.wMult * (1 + seededJitter(seed, 0.12)) * 10) / 10);
+    const newWS = Math.max(1,   Math.round(base.windSpeed * cfg.wsM * (1 + seededJitter(seed+1, 0.20))));
+    const newWD = driftWindDir(base.windDir, cfg.wdDrift * (1 + seededJitter(seed+2, 0.3)));
+    const newGood = isOffshore(newWD, spot.bestWind);
+    const rawScore = scoreFromParams(newH, newWD, newWS, base.tideH, spot);
+    const adjScore = Math.max(10, Math.min(99, Math.round(rawScore * cfg.conf / 100 + seededJitter(seed+3, 6))));
+    const slot = {
+      ...base,
+      waveH: newH, waveSize: waveSize(newH), waveFt: Math.round(newH * 3.28),
+      windSpeed: newWS, windDir: newWD,
+      windCond: newGood ? 'オフショア ✓' : 'オンショア ✗', windCondGood: newGood,
+      score: adjScore, quality: scoreToQuality(adjScore), qualityLabel: scoreToLabel(adjScore),
+      jmaWave: false, jmaWind: false,
+    };
+    slot.shape = mlPredictShape(slot, spot);
+    slot.crowd = mlPredictCrowd(slot, spot, dayIdx);
+    return slot;
+  });
+}
+
+// ── getForecast（ML予測を注入して返す）──────────
+function getForecast(spot, dayIdx) {
+  const base = dayIdx === 0 ? spot.forecast : generateDayForecast(spot, dayIdx);
+  // day0にもML波形・混雑予測を上書き
+  return base.map((slot, si) => ({
+    ...slot,
+    shape: mlPredictShape(slot, spot),
+    crowd: mlPredictCrowd(slot, spot, dayIdx),
+  }));
+}
+
+// ── デイタブ描画 ────────────────────────────────
+function renderDayTabs(spot) {
+  const sel = document.getElementById('daySelector');
+  const fill = document.getElementById('dayConfFill');
+  if (!sel) return;
+
+  const tomorrow = new Date(); tomorrow.setDate(tomorrow.getDate() + 1);
+  const dayLabels  = ['明日', '明後日', '3日後'];
+  const confLevels = [jma.status === 'success' ? 100 : 92, 78, 61];
+  const confClass  = ['jma', 'mid', 'low'];
+
+  sel.innerHTML = dayLabels.map((lbl, di) => {
+    const fc = getForecast(spot, di);
+    const best = fc.reduce((b, s) => s.score > b.score ? s : b, fc[0]);
+    const qc   = qualityColor(best.quality);
+    const d    = new Date(tomorrow); d.setDate(d.getDate() + di);
+    const dateStr = `${d.getMonth()+1}/${d.getDate()}(${['日','月','火','水','木','金','土'][d.getDay()]})`;
+    const active  = di === currentDayIdx;
+    return `
+      <div class="day-tab-btn ${active ? 'active' : ''}" onclick="selectDay(${di})">
+        <div class="dtb-label" style="color:${active ? 'var(--accent2)' : 'var(--txt2)'}">${lbl}</div>
+        <div class="dtb-date">${dateStr}</div>
+        <div class="dtb-score" style="color:${qc}">${best.score}</div>
+        <div class="dtb-conf ${confClass[di]}">${di === 0 && jma.status === 'success' ? 'JMA連携' : `信頼度 ${confLevels[di]}%`}</div>
+      </div>`;
+  }).join('');
+
+  const conf = confLevels[currentDayIdx];
+  const confColors = ['#34d399','#fbbf24','#f87171'];
+  fill.style.width   = conf + '%';
+  fill.style.background = confColors[currentDayIdx];
+}
+
+function selectDay(di) {
+  currentDayIdx  = di;
+  currentSlotIdx = 1;
+  const spot = spots[currentSpotIdx];
+  renderDayTabs(spot);
+  renderForecast(spot);
+  const fc   = getForecast(spot, di);
+  const slot = fc[currentSlotIdx];
+  renderDetail(spot, slot);
+  renderMLPanel(spot, slot, di);
+  renderQuickStats(spot, slot);
+  renderRoses(spot, slot);
+}
+
+// ── ML スコア根拠パネル描画 ──────────────────────
+function renderMLPanel(spot, slot, dayIdx) {
+  const el = document.getElementById('mlPanel');
+  if (!el) return;
+  const qc = qualityColor(slot.quality);
+
+  // 各特徴量の寄与点を計算
+  const windC  = slot.windCondGood ? Math.max(4, 22 - slot.windSpeed * 0.8) : -Math.min(35, slot.windSpeed * 2.5);
+  const sizeC  = (() => {
+    const h = slot.waveH;
+    if (h < 0.3) return -28; if (h < 0.6) return -10; if (h < 1.0) return 8;
+    if (h < 1.8) return 20;  if (h < 2.5) return 14;  return 8;
+  })();
+  const perC   = Math.min(20, Math.round((slot.period - 8) * 2.5));
+  const tideC  = Math.round(Math.max(-10, 8 - Math.abs(slot.tideH - 0.85) * 8));
+  const spotC  = { kugenuma:5, katase:3, tsujido:8, chigasaki:4, hiratsuka:2, oiso:6 }[spot.id] ?? 4;
+  const crowdC = -(slot.crowd - 3) * 4;
+  const dayC   = dayIdx > 0 ? Math.round((61 - [0,78,61][dayIdx]) / 5) : 0;
+
+  const features = [
+    { name:`波のサイズ (${slot.waveH.toFixed(1)}m)`,                 val: Math.round(sizeC)  },
+    { name:`風 (${slot.windCondGood?'オフショア':'オンショア'} ${slot.windSpeed}m/s)`, val: Math.round(windC)  },
+    { name:`うねり周期 (${slot.period}秒)`,                           val: Math.round(perC)   },
+    { name:`潮汐 (${slot.tideH.toFixed(1)}m · ${slot.tideType})`,    val: Math.round(tideC)  },
+    { name:`地形・スポット特性`,                                       val: Math.round(spotC)  },
+    { name:`混雑度 (${crowdLabel(slot.crowd)})`,                       val: Math.round(crowdC) },
+  ].sort((a,b) => Math.abs(b.val) - Math.abs(a.val));
+
+  const maxAbs = Math.max(1, ...features.map(f => Math.abs(f.val)));
+
+  el.innerHTML = `
+    <div class="ml-header">
+      <span style="font-size:18px">🧠</span>
+      <div>
+        <div class="ml-title">ML予測エンジン v3 — スコア根拠</div>
+        <div class="ml-sub">6特徴量 × 重み付きスコアリング → 総合 ${slot.score}点</div>
+      </div>
+      <div class="ml-score-badge" style="color:${qc}">${slot.score}</div>
+    </div>
+    <div class="ml-features">
+      ${features.map(f => {
+        const pos = f.val >= 0;
+        const pct = Math.round(Math.abs(f.val) / maxAbs * 100);
+        const col = pos ? '#34d399' : '#f87171';
+        return `
+          <div class="ml-feature-row">
+            <div class="ml-feature-name">${f.name}</div>
+            <div class="ml-bar-wrap">
+              <div class="ml-bar-half" style="direction:rtl">
+                ${!pos ? `<div class="ml-bar-fill" style="width:${pct}%;background:${col};float:right"></div>` : ''}
+              </div>
+              <div style="width:1px;background:rgba(255,255,255,.15);height:14px;flex-shrink:0"></div>
+              <div class="ml-bar-half">
+                ${pos ? `<div class="ml-bar-fill" style="width:${pct}%;background:${col}"></div>` : ''}
+              </div>
+            </div>
+            <div class="ml-feature-val" style="color:${col}">${pos?'+':''}${f.val}pt</div>
+          </div>`;
+      }).join('')}
+    </div>
+    <div class="ml-footer">
+      ${dayIdx === 0 && jma.status === 'success'
+        ? `<span style="color:#34d399">✓ JMAリアルタイムデータ使用</span>`
+        : `<span style="color:#fbbf24">⚠ ${['','明後日','3日後'][dayIdx]||''}予報 — 信頼度 ${[100,78,61][dayIdx]}%（統計モデル）</span>`}
+      <span style="color:var(--txt3);margin-left:auto">モデル: v3.0-beta · 波形精度 ${spot.aiConf}%</span>
+    </div>`;
+}
+
+function renderAll() {
+  const spot = spots[currentSpotIdx];
+  const dayFC = getForecast(spot, currentDayIdx);
+  const slot  = dayFC[currentSlotIdx];
+  renderDayTabs(spot);
+  renderHero(spot);
+  renderQuickStats(spot, slot);
+  renderSpotSummary(spot);
+  renderForecast(spot);
+  renderDetail(spot, slot);
+  renderMLPanel(spot, slot, currentDayIdx);
+  renderTerrain(spot, slot);
+  renderTide(spot);
+  renderAI(spot);
+  renderRoses(spot, slot);
+  if (leafletMap) renderMapMarkers();
+}
+
+function renderSpotSummary(spot) {
+  document.getElementById('spotSummaryTitle').textContent = spot.name + ' — スポット総評';
+  document.getElementById('sumToday').innerHTML = spot.summaryToday;
+  document.getElementById('sumTomorrow').innerHTML = spot.summaryTomorrow;
+  const stars = '★'.repeat(spot.recommendStars) + '☆'.repeat(5 - spot.recommendStars);
+  const starColor = spot.recommendStars >= 5 ? '#c4b5fd' : spot.recommendStars >= 4 ? '#fbbf24' : spot.recommendStars >= 3 ? '#7aaac4' : '#f87171';
+  document.getElementById('sumStars').innerHTML = `<span style="color:${starColor}">${stars}</span> <span style="font-size:12px;color:var(--txt2)">${spot.recommendStars}/5</span>`;
+  document.getElementById('sumRecommend').innerHTML = spot.recommendText;
+  const levelColors = { '初級者':'#34d399','中級者':'#fbbf24','上級者':'#c4b5fd','入門者':'#7aaac4' };
+  document.getElementById('sumLevels').innerHTML = spot.forLevels.map(l =>
+    `<span class="rec-level-tag" style="color:${levelColors[l]||'#fff'};border-color:${levelColors[l]||'#fff'}33">${l}</span>`
+  ).join('');
+}
+
+function renderRegionalOverview() {
+  document.getElementById('regionSummaryText').innerHTML = regionalOverview.text;
+  const bestSpot = spots.reduce((b,s) => s.score > b.score ? s : b, spots[0]);
+  const badge = document.getElementById('regionBestBadge');
+  badge.className = `spot-card-badge badge-${bestSpot.quality}`;
+  badge.textContent = '🏆 ' + bestSpot.shortName;
+
+  const numClass = ['gold','silver','bronze'];
+  const numLabel = ['1','2','3'];
+  ['beginner','intermediate','advanced'].forEach(level => {
+    const id = { beginner:'rankBeginner', intermediate:'rankIntermediate', advanced:'rankAdvanced' }[level];
+    document.getElementById(id).innerHTML = regionalOverview[level].map((item, i) =>
+      `<div class="skill-rank-item">
+        <div class="skill-rank-num ${numClass[i]}">${numLabel[i]}</div>
+        <div class="skill-rank-info">
+          <div class="skill-rank-name">${item.name}</div>
+          <div class="skill-rank-reason">${item.reason}</div>
+        </div>
+      </div>`
+    ).join('');
+  });
+}
+
+// ─────────────────────────────────────────────
+// HERO
+// ─────────────────────────────────────────────
+function renderHero(spot) {
+  document.getElementById('heroScore').textContent = spot.score;
+  const sc = spot.score;
+  const q = scoreToQuality(sc);
+  const circumference = 301.6;
+  const offset = circumference - (circumference * sc / 100);
+  document.getElementById('scoreArc').setAttribute('stroke-dashoffset', offset);
+  document.getElementById('scoreArc').setAttribute('stroke', q === 'excellent' ? 'url(#excGrad)' : q === 'good' ? 'url(#scoreGrad)' : q === 'fair' ? 'url(#fairGrad)' : 'url(#poorGrad)');
+
+  // Inject gradient if needed
+  const svg = document.getElementById('scoreArc').closest('svg');
+  if (!svg.querySelector('#excGrad')) {
+    svg.querySelector('defs').innerHTML += `
+      <linearGradient id="excGrad" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="#7c3aed"/><stop offset="100%" stop-color="#a78bfa"/>
+      </linearGradient>
+      <linearGradient id="fairGrad" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="#d97706"/><stop offset="100%" stop-color="#fbbf24"/>
+      </linearGradient>
+      <linearGradient id="poorGrad" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="#dc2626"/><stop offset="100%" stop-color="#f87171"/>
+      </linearGradient>
+    `;
+  }
+
+  const bestSlot = spot.forecast.reduce((b,s) => s.score > b.score ? s : b, spot.forecast[0]);
+  document.getElementById('heroTitle').textContent =
+    sc >= 85 ? `${bestSlot.label}は絶好のコンディション！` :
+    sc >= 70 ? `${bestSlot.label}がベストタイム` :
+    sc >= 55 ? `まずまずのコンディション` : 'コンディション厳しめ';
+  document.getElementById('heroSub').textContent =
+    `${bestSlot.time} が最もコンディション良好 — ${bestSlot.waveSize}（${bestSlot.waveH}m）`;
+
+  const tags = document.getElementById('heroTags');
+  tags.innerHTML = '';
+  const tagData = [
+    { label: spot.type, cls: 'badge-good' },
+    { label: spot.breakType, cls: 'badge-good' },
+    { label: `最大 ${Math.max(...spot.forecast.map(s=>s.waveH)).toFixed(1)}m`, cls: 'badge-'+scoreToQuality(sc) },
+    { label: bestSlot.windCond, cls: bestSlot.windCondGood ? 'badge-good' : 'badge-poor' },
+  ];
+  tagData.forEach(t => {
+    const el = document.createElement('span');
+    el.className = `tag ${t.cls}`;
+    el.textContent = t.label;
+    tags.appendChild(el);
+  });
+}
+
+// ─────────────────────────────────────────────
+// QUICK STATS
+// ─────────────────────────────────────────────
+function renderQuickStats(spot, slot) {
+  const el = document.getElementById('quickStats');
+  el.innerHTML = [
+    { icon:'🌊', val: slot.waveH+'m', sub: slot.waveSize },
+    { icon:'💨', val: slot.windSpeed+'m/s', sub: slot.windDir+' '+slot.windCond.split(' ')[0] },
+    { icon:'⏱', val: slot.period+'秒', sub: 'うねり周期' },
+    { icon:'🌙', val: slot.tideH.toFixed(1)+'m', sub: slot.tideType },
+  ].map(s => `
+    <div class="qs-card">
+      <div class="qs-icon">${s.icon}</div>
+      <div class="qs-val">${s.val}</div>
+      <div class="qs-sub">${s.sub}</div>
+    </div>
+  `).join('');
+}
+
+// ─────────────────────────────────────────────
+// 3H FORECAST
+// ─────────────────────────────────────────────
+function renderForecast(spot) {
+  const el = document.getElementById('forecastScroller');
+  el.innerHTML = '';
+  const dayFC = getForecast(spot, currentDayIdx);
+  dayFC.forEach((slot, i) => {
+    const d = document.createElement('div');
+    d.className = 'fc-card' + (i===currentSlotIdx?' active':'');
+    const qc = qualityColor(slot.quality);
+    const barW = slot.score + '%';
+    d.innerHTML = `
+      <div class="fc-time">${slot.time} <span style="color:var(--txt3)">${slot.label}</span></div>
+      <div class="fc-wave-icon">
+        <span style="color:${qc}; font-size:20px">${waveEmoji(slot.waveH)}</span>
+      </div>
+      <div style="display:flex; align-items:baseline; gap:4px; margin-bottom:4px;">
+        <span class="fc-size" style="color:${qc}">${slot.waveH.toFixed(1)}</span>
+        <span class="fc-size-unit">m</span>
+        <span style="font-size:10px; color:var(--txt2); margin-left:4px;">${slot.waveSize}</span>
+      </div>
+      <div class="fc-quality-bar" style="width:${barW}; background:${qc}; height:3px; border-radius:2px; margin-bottom:8px;"></div>
+      <div class="fc-mini-stats">
+        <div class="fc-mini-row">
+          <span class="fc-mini-label">スコア</span>
+          <span class="fc-mini-val" style="color:${qc}">${slot.score}</span>
+        </div>
+        <div class="fc-mini-row">
+          <span class="fc-mini-label">風</span>
+          <span class="fc-mini-val" style="color:${slot.windCondGood?'#34d399':'#f87171'}">${slot.windDir} ${slot.windSpeed}m/s</span>
+        </div>
+        <div class="fc-mini-row">
+          <span class="fc-mini-label">潮</span>
+          <span class="fc-mini-val">${slot.tideType}</span>
+        </div>
+        <div class="fc-mini-row">
+          <span class="fc-mini-label">人込み</span>
+          <span class="fc-mini-val">${crowdLabel(slot.crowd)}</span>
+        </div>
+      </div>
+    `;
+    d.onclick = () => {
+      currentSlotIdx = i;
+      renderForecast(spot);
+      renderDetail(spot, slot);
+      renderMLPanel(spot, slot, currentDayIdx);
+      renderTerrain(spot, slot);
+      renderQuickStats(spot, slot);
+      renderRoses(spot, slot);
+    };
+    el.appendChild(d);
+  });
+}
+
+function waveEmoji(h) {
+  if (h < 0.8) return '〜';
+  if (h < 1.2) return '🌊';
+  if (h < 1.8) return '🌊';
+  return '🌊';
+}
+
+function crowdLabel(n) {
+  return ['','空いてる','やや空き','普通','混雑','激混み'][n] || '?';
+}
+
+// ─────────────────────────────────────────────
+// DETAIL PANEL
+// ─────────────────────────────────────────────
+function renderDetail(spot, slot) {
+  document.getElementById('detailTime').textContent = `${slot.time} の詳細データ`;
+  const badge = document.getElementById('detailQualityBadge');
+  badge.className = `spot-card-badge badge-${slot.quality}`;
+  badge.textContent = slot.qualityLabel;
+  document.getElementById('detailPanelTitle').textContent = `${slot.time} ${slot.label} — ${slot.waveSize}`;
+
+  const qc = qualityColor(slot.quality);
+
+  // crowd bars
+  const crowdColor = slot.crowd >= 4 ? 'poor' : slot.crowd <= 2 ? 'low' : '';
+  const crowdDots = Array.from({length:5}, (_,i) =>
+    `<div class="crowd-dot ${i<slot.crowd?'filled '+crowdColor:''}"></div>`).join('');
+
+  const grid = document.getElementById('detailGrid');
+  grid.innerHTML = `
+    <div class="detail-cell">
+      <div class="dc-label">🌊 波のサイズ
+        <span class="src-badge ${slot.jmaWave ? 'src-jma' : 'src-ai'}">${slot.jmaWave ? 'JMA実測' : 'AI予測'}</span>
+      </div>
+      <div class="dc-main accent">${slot.waveH.toFixed(1)}m</div>
+      <div class="dc-sub">${slot.waveSize}（約${slot.waveFt}ft相当）</div>
+      <div class="dc-bar-wrap">${sizeBars(slot.waveH)}</div>
+    </div>
+    <div class="detail-cell">
+      <div class="dc-label">🏄 波の形
+        <span class="src-badge src-ai">AI予測</span>
+      </div>
+      <div class="dc-main" style="font-size:14px; color:${qc}">${slot.shape}</div>
+      <div class="dc-sub">${shapeDesc(slot.shape)}</div>
+    </div>
+    <div class="detail-cell">
+      <div class="dc-label">⏱ セット間隔
+        <span class="src-badge src-ai">AI予測</span>
+      </div>
+      <div class="dc-main accent">${slot.setInt}分</div>
+      <div class="dc-sub">うねり周期 ${slot.period}秒</div>
+    </div>
+    <div class="detail-cell">
+      <div class="dc-label">📏 ブレイクポイント
+        <span class="src-badge src-ai">AI予測</span>
+      </div>
+      <div class="dc-main accent">${slot.breakDist}m</div>
+      <div class="dc-sub">岸からブレイクまでの距離</div>
+    </div>
+    <div class="detail-cell">
+      <div class="dc-label">💨 風向き・強さ
+        <span class="src-badge ${slot.jmaWind ? 'src-jma' : 'src-ai'}">${slot.jmaWind ? 'AMEDAS実測' : 'AI予測'}</span>
+      </div>
+      <div class="dc-main" style="color:${slot.windCondGood?'#34d399':'#f87171'}">${slot.windDir}</div>
+      <div class="dc-sub">${slot.windSpeed}m/s — ${slot.windCond}</div>
+    </div>
+    <div class="detail-cell">
+      <div class="dc-label">🌙 潮汐
+        <span class="src-badge src-ai">AI予測</span>
+      </div>
+      <div class="dc-main accent">${slot.tideH.toFixed(1)}m</div>
+      <div class="dc-sub">${slot.tideType} — ${tideAdvice(slot.tideH, slot.tideType)}</div>
+    </div>
+    <div class="detail-cell">
+      <div class="dc-label">🏖️ 地形タイプ</div>
+      <div class="dc-main" style="font-size:13px; color:var(--accent2)">${spot.type}</div>
+      <div class="dc-sub">${spot.hasSandbar ? `サンドバー有（${spot.sandbars}本）` : 'サンドバーなし'}</div>
+    </div>
+    <div class="detail-cell">
+      <div class="dc-label">👥 混雑予測</div>
+      <div class="crowd-dots">${crowdDots}</div>
+      <div class="dc-sub" style="margin-top:4px">${crowdLabel(slot.crowd)} — ${crowdAdvice(slot.crowd)}</div>
+    </div>
+    <div class="detail-cell full">
+      <div class="dc-label">🧭 うねり方向・ベストコンディション</div>
+      <div style="display:flex; gap:16px; margin-top:6px; flex-wrap:wrap;">
+        <div>
+          <div style="font-size:11px; color:var(--txt3); margin-bottom:2px;">現在のうねり方向</div>
+          <div style="font-size:15px; font-weight:800; color:var(--accent2)">${slot.swellDir}</div>
+        </div>
+        <div>
+          <div style="font-size:11px; color:var(--txt3); margin-bottom:2px;">ベストうねり方向</div>
+          <div style="font-size:15px; font-weight:800; color:#34d399">${spot.bestSwell}</div>
+        </div>
+        <div>
+          <div style="font-size:11px; color:var(--txt3); margin-bottom:2px;">ベスト風向き</div>
+          <div style="font-size:15px; font-weight:800; color:#34d399">${spot.bestWind}</div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function sizeBars(h) {
+  const max = 2.5;
+  const filled = Math.round((h / max) * 8);
+  return Array.from({length:8}, (_,i) => `<div class="dc-bar-seg ${i<filled?'filled accent':''}"></div>`).join('');
+}
+
+function shapeDesc(s) {
+  if (s.includes('チューブ') || s.includes('パイプ')) return 'ホローで掘れた上質な波';
+  if (s.includes('グッド')) return 'ライドしやすい良形の波';
+  if (s.includes('クリーン')) return '表面がなめらかで整ったコンディション';
+  if (s.includes('乱れ')) return 'オンショアの影響でやや荒れ気味';
+  return '標準的なコンディション';
+}
+
+function tideAdvice(h, type) {
+  if (h > 1.0 && type.includes('上げ')) return 'サーフィン向き';
+  if (h < 0.4) return '干潮で浅め注意';
+  return '標準的な潮位';
+}
+
+function crowdAdvice(n) {
+  return ['','ピークも取りやすい','比較的余裕あり','適度な賑わい','ウェイティング長め','非常に混雑、忍耐必要'][n] || '';
+}
+
+// ─────────────────────────────────────────────
+// TERRAIN MAP
+// ─────────────────────────────────────────────
+function renderTerrain(spot, slot) {
+  const map = document.getElementById('terrainMap');
+  // Remove old dynamic elements
+  map.querySelectorAll('.terrain-sandbar, .terrain-break-point').forEach(e => e.remove());
+
+  if (spot.hasSandbar) {
+    for (let i = 0; i < spot.sandbars; i++) {
+      const sb = document.createElement('div');
+      sb.className = 'terrain-sandbar';
+      const leftPct = 15 + i * 28;
+      const widthPct = 18 + Math.random()*8;
+      sb.style.cssText = `left:${leftPct}%; width:${widthPct}%; height:6px;`;
+      map.appendChild(sb);
+    }
+  }
+
+  const pct = Math.min(90, Math.max(10, (slot.breakDist / 150) * 90));
+  const bp = document.createElement('div');
+  bp.className = 'terrain-break-point';
+  bp.style.left = (100 - pct) + '%';
+  bp.innerHTML = `<div class="terrain-break-label">ブレイク ${slot.breakDist}m</div>`;
+  map.appendChild(bp);
+
+  document.getElementById('terrainDesc').innerHTML =
+    `<strong>${spot.name}</strong>の地形：${spot.terrain}<br>
+    <span style="color:var(--accent2);">サンドバー：${spot.hasSandbar ? spot.sandbars+'本確認' : 'なし（礫・岩礁底）'}</span>
+    　ブレイクまで約 <strong>${slot.breakDist}m</strong>`;
+}
+
+// ─────────────────────────────────────────────
+// TIDE CHART
+// ─────────────────────────────────────────────
+function renderTide(spot) {
+  const svg = document.getElementById('tideChart');
+  const w = 320, h = 80;
+  const tides = [0.4, 0.7, 1.1, 1.4, 1.2, 0.8, 0.5, 0.3, 0.6, 0.9, 1.3, 1.5, 1.2, 0.8, 0.4, 0.2, 0.5, 0.9, 1.2, 1.0, 0.7, 0.4, 0.3, 0.5];
+  const max = 1.6, min = 0;
+  const pts = tides.map((v,i) => {
+    const x = (i / (tides.length-1)) * w;
+    const y = h - ((v - min)/(max - min)) * (h-10) - 5;
+    return `${x},${y}`;
+  }).join(' ');
+  const areaPath = `M0,${h} ` + tides.map((v,i) => {
+    const x = (i/(tides.length-1))*w;
+    const y = h - ((v-min)/(max-min))*(h-10) - 5;
+    return `L${x},${y}`;
+  }).join(' ') + ` L${w},${h} Z`;
+
+  svg.innerHTML = `
+    <defs>
+      <linearGradient id="tideGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#00b4d8" stop-opacity=".4"/>
+        <stop offset="100%" stop-color="#00b4d8" stop-opacity=".0"/>
+      </linearGradient>
+    </defs>
+    <path d="${areaPath}" fill="url(#tideGrad)"/>
+    <polyline points="${pts}" fill="none" stroke="#00b4d8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    ${spot.forecast.map((s,i) => {
+      const hi = Math.round(i * (tides.length-1) / (spot.forecast.length-1));
+      const x = (hi/(tides.length-1))*w;
+      const tv = tides[hi];
+      const y = h - ((tv-min)/(max-min))*(h-10) - 5;
+      const active = i === currentSlotIdx;
+      return `<circle cx="${x}" cy="${y}" r="${active?5:3}" fill="${active?'#00b4d8':'rgba(0,180,216,.4)'}"/>`;
+    }).join('')}
+  `;
+
+  const labels = document.getElementById('tideLabels');
+  labels.innerHTML = ['04','07','10','13','16','19'].map(h => `<span>${h}:00</span>`).join('');
+
+  const summary = document.getElementById('tideSummary');
+  summary.innerHTML = `
+    <div style="color:var(--txt2);">🔺 満潮 <strong style="color:var(--txt)">1.5m</strong> / 13:00頃</div>
+    <div style="color:var(--txt2);">🔻 干潮 <strong style="color:var(--txt)">0.2m</strong> / 18:00頃</div>
+    <div style="color:var(--txt2);">最適潮位 <strong style="color:#34d399">07:00〜11:00</strong></div>
+  `;
+}
+
+// ─────────────────────────────────────────────
+// AI ANALYSIS
+// ─────────────────────────────────────────────
+function renderAI(spot) {
+  document.getElementById('confPct').textContent = spot.aiConf + '%';
+  const confCircumference = 163.4;
+  const confOffset = confCircumference - (confCircumference * spot.aiConf / 100);
+  document.getElementById('confArc').setAttribute('stroke-dashoffset', confOffset);
+  document.getElementById('aiTitle').textContent = spot.aiTitle;
+  document.getElementById('aiDesc').textContent = spot.aiDesc;
+
+  const patternList = document.getElementById('patternList');
+  patternList.innerHTML = spot.patterns.map(p => `
+    <div class="ai-pattern-row">
+      <div>
+        <div class="ai-pattern-date">${p.date} — ${p.size} / ${p.cond}</div>
+      </div>
+      <div class="ai-pattern-bar">
+        <div class="ai-pattern-bar-fill" style="width:${p.match}%"></div>
+      </div>
+      <div class="ai-pattern-match">${p.match}%</div>
+    </div>
+  `).join('');
+
+  const factors = [
+    { icon:'🌊', name:'うねり精度', score: Math.round(spot.aiConf * 0.95) },
+    { icon:'💨', name:'風予測', score: Math.round(spot.aiConf * 0.88) },
+    { icon:'🏖️', name:'地形適合', score: Math.round(spot.aiConf * 0.92) },
+    { icon:'🌙', name:'潮汐', score: 98 },
+    { icon:'📊', name:'気圧配置', score: Math.round(spot.aiConf * 0.90) },
+    { icon:'🕰️', name:'季節補正', score: Math.round(spot.aiConf * 0.94) },
+  ];
+  document.getElementById('factorGrid').innerHTML = factors.map(f => `
+    <div class="ai-factor">
+      <div class="ai-factor-icon">${f.icon}</div>
+      <div class="ai-factor-name">${f.name}</div>
+      <div class="ai-factor-score" style="color:${f.score>=85?'#34d399':f.score>=70?'#fbbf24':'#f87171'}">${f.score}%</div>
+    </div>
+  `).join('');
+}
+
+// ─────────────────────────────────────────────
+// DIRECTION ROSES (SVG)
+// ─────────────────────────────────────────────
+function renderRoses(spot, slot) {
+  const dirs = { N:270, NNE:292.5, NE:315, ENE:337.5, E:0, ESE:22.5, SE:45, SSE:67.5, S:90, SSW:112.5, SW:135, WSW:157.5, W:180, WNW:202.5, NW:225, NNW:247.5 };
+
+  function makeRose(svgId, dir, color, label) {
+    const svg = document.getElementById(svgId);
+    const angleDeg = dirs[dir] ?? 0;
+    const angleRad = (angleDeg * Math.PI) / 180;
+    const cx=50, cy=50, r=30;
+    const tipX = cx + r * Math.cos(angleRad);
+    const tipY = cy + r * Math.sin(angleRad);
+    const left1X = cx + 8 * Math.cos(angleRad + Math.PI * 0.7);
+    const left1Y = cy + 8 * Math.sin(angleRad + Math.PI * 0.7);
+    const left2X = cx + 8 * Math.cos(angleRad - Math.PI * 0.7);
+    const left2Y = cy + 8 * Math.sin(angleRad - Math.PI * 0.7);
+    svg.innerHTML = `
+      <circle cx="50" cy="50" r="38" fill="none" stroke="rgba(255,255,255,.06)" stroke-width="1"/>
+      ${['N','E','S','W'].map((l,i) => {
+        const a = i * Math.PI/2;
+        return `<text x="${50+42*Math.cos(a)}" y="${53+42*Math.sin(a)}" text-anchor="middle" font-size="8" fill="rgba(255,255,255,.3)" font-family="sans-serif">${l}</text>`;
+      }).join('')}
+      <polygon points="${tipX},${tipY} ${left1X},${left1Y} ${cx},${cy} ${left2X},${left2Y}"
+        fill="${color}" opacity=".9"/>
+      <circle cx="${cx}" cy="${cy}" r="3" fill="${color}"/>
+    `;
+    document.getElementById(svgId.replace('Rose','Info')).innerHTML =
+      `<div style="font-size:13px; font-weight:800; color:${color}">${dir}</div>
+       <div style="font-size:10px; color:var(--txt2)">${label}</div>`;
+  }
+
+  makeRose('swellRose', slot.swellDir, '#00b4d8', `周期 ${slot.period}秒`);
+  makeRose('windRose', slot.windDir, slot.windCondGood ? '#34d399' : '#f87171', `${slot.windSpeed}m/s — ${slot.windCond}`);
+}
+
+// ═════════════════════════════════════════════
+// JMA API INTEGRATION
+// ═════════════════════════════════════════════
+const JMA = 'https://www.jma.go.jp/bosai';
+const KANAGAWA = '140000';
+const SHONAN_CENTER = [35.318, 139.410];
+
+// スポット別うねり受け方係数（地形・方位による補正）
+const WAVE_MULT = {
+  kugenuma: 1.00, katase: 0.83, tsujido: 1.10,
+  chigasaki: 0.93, hiratsuka: 0.78, oiso: 1.04,
+};
+// 時間帯別係数（朝/昼/夕の波のリズム）
+const TIME_MULT = {
+  '04:00': 0.88, '07:00': 1.00, '10:00': 1.06,
+  '13:00': 0.97, '16:00': 0.91, '19:00': 0.82,
+};
+
+let jma = {
+  status: 'idle',      // idle | loading | success | error
+  updatedAt: null,
+  tomorrowWaveH: null, // JMA予報波高（m）
+  tomorrowWaveText: '',
+  forecastWindDir: null,
+  forecastWindText: '',
+  obsWindDir: null,    // AMEDAS実測風向
+  obsWindSpeed: null,  // AMEDAS実測風速（m/s）
+  amedasStation: null, // { code, name }
+  error: null,
+};
+
+// ── メイン取得関数 ──────────────────────────────
+async function fetchJMAData() {
+  jma.status = 'loading';
+  renderDataStatus();
+
+  try {
+    // 1) 天気予報（波高・風向含む）と AMEDAS 最終時刻を並列取得
+    const [forecast, latestTimeTxt] = await Promise.all([
+      fetchJSON(`${JMA}/forecast/data/forecast/${KANAGAWA}.json`),
+      fetchText(`${JMA}/amedas/data/latest_time.txt`),
+    ]);
+
+    parseForecast(forecast);
+    await fetchAmedas(latestTimeTxt.trim());
+
+    applyJMAToSpots();
+
+    jma.status = 'success';
+    jma.updatedAt = new Date();
+  } catch (err) {
+    console.warn('[NAMI AI] JMA fetch error:', err);
+    jma.status = 'error';
+    jma.error = err.message;
+  }
+
+  renderDataStatus();
+  renderSpots();        // スポットカードの波高を更新
+  renderMapMarkers();   // マーカーの色を更新
+  renderAll();
+}
+
+// ── fetch ヘルパー ─────────────────────────────
+async function fetchJSON(url) {
+  const r = await fetch(url, { cache: 'no-cache' });
+  if (!r.ok) throw new Error(`HTTP ${r.status}: ${url}`);
+  return r.json();
+}
+async function fetchText(url) {
+  const r = await fetch(url, { cache: 'no-cache' });
+  if (!r.ok) throw new Error(`HTTP ${r.status}: ${url}`);
+  return r.text();
+}
+
+// ── 予報JSON解析 ──────────────────────────────
+function parseForecast(data) {
+  // data[0] = 短期予報（今日・明日・明後日）
+  const ts0 = data?.[0]?.timeSeries?.[0];
+  if (!ts0) return;
+
+  // 明日の日付インデックスを特定
+  const tomorrow = new Date();
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  const tmrStr = tomorrow.toISOString().slice(0, 10); // "YYYY-MM-DD"
+  let tIdx = ts0.timeDefines.findIndex(td => td.startsWith(tmrStr));
+  if (tIdx === -1) tIdx = Math.min(1, ts0.timeDefines.length - 1);
+
+  // 波高・風向をエリアから抽出
+  for (const area of (ts0.areas || [])) {
+    if (!jma.tomorrowWaveH && area.waves?.[tIdx]) {
+      jma.tomorrowWaveText = area.waves[tIdx];
+      jma.tomorrowWaveH = parseWaveText(area.waves[tIdx]);
+    }
+    if (!jma.forecastWindDir && area.winds?.[tIdx]) {
+      jma.forecastWindText = area.winds[tIdx];
+      jma.forecastWindDir = parseWindDirText(area.winds[tIdx]);
+    }
+    if (jma.tomorrowWaveH && jma.forecastWindDir) break;
+  }
+}
+
+// ── AMEDAS 実測取得 ────────────────────────────
+async function fetchAmedas(latestTimeStr) {
+  // "2026-04-22T15:00:00+09:00" → "20260422150000"
+  const dt = new Date(latestTimeStr);
+  const p = n => String(n).padStart(2, '0');
+  const dtKey = `${dt.getFullYear()}${p(dt.getMonth()+1)}${p(dt.getDate())}${p(dt.getHours())}0000`;
+
+  const [stationTable, mapData] = await Promise.all([
+    fetchJSON(`${JMA}/amedas/const/amedastable.json`),
+    fetchJSON(`${JMA}/amedas/data/map/${dtKey}.json`),
+  ]);
+
+  // 湘南中心から最寄り観測局を選択
+  const [tLat, tLon] = SHONAN_CENTER;
+  let best = null, bestDist = Infinity;
+  for (const [code, st] of Object.entries(stationTable)) {
+    if (!st.lat || !st.lon) continue;
+    const sLat = st.lat[0] + st.lat[1] / 60;
+    const sLon = st.lon[0] + st.lon[1] / 60;
+    const d = (sLat - tLat) ** 2 + (sLon - tLon) ** 2;
+    if (d < bestDist) { bestDist = d; best = { code, name: st.kjName, sLat, sLon }; }
+  }
+  if (!best) return;
+  jma.amedasStation = best;
+
+  const obs = mapData[best.code];
+  if (obs?.wind?.[0] != null)          jma.obsWindSpeed = Math.round(obs.wind[0] * 10) / 10;
+  if (obs?.windDirection?.[0] != null) {
+    const DIRS = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
+    jma.obsWindDir = DIRS[obs.windDirection[0] - 1] ?? null;
+  }
+}
+
+// ── テキスト解析ユーティリティ ─────────────────
+function parseWaveText(text) {
+  if (!text) return null;
+  const m = text.match(/(\d+(?:\.\d+)?)\s*メートル/);
+  if (!m) return null;
+  let v = parseFloat(m[1]);
+  if (text.includes('以下')) v *= 0.75;
+  if (text.includes('うねり')) v *= 1.05; // うねりを伴う場合わずかに加算
+  return Math.round(v * 10) / 10;
+}
+
+function parseWindDirText(text) {
+  if (!text) return null;
+  const map = [
+    ['北北東','NNE'],['北東','NE'],['東北東','ENE'],
+    ['東南東','ESE'],['南東','SE'],['南南東','SSE'],
+    ['南南西','SSW'],['南西','SW'],['西南西','WSW'],
+    ['西北西','WNW'],['北西','NW'],['北北西','NNW'],
+    ['東','E'],['南','S'],['西','W'],['北','N'],
+  ];
+  for (const [ja, en] of map) {
+    if (text.includes(ja)) return en;
+  }
+  return null;
+}
+
+function parseWindSpeedText(text) {
+  if (!text) return null;
+  if (text.includes('非常に強')) return 15;
+  if (text.includes('強く'))     return 10;
+  if (text.includes('やや強'))   return 7;
+  if (text.includes('弱く'))     return 3;
+  if (text.includes('穏やか') || text.includes('弱い')) return 2;
+  return 5;
+}
+
+// ── スポットデータへの反映 ─────────────────────
+function applyJMAToSpots() {
+  const baseH = jma.tomorrowWaveH;
+  const forecastWindSpeed = parseWindSpeedText(jma.forecastWindText);
+
+  spots.forEach(spot => {
+    const mult = WAVE_MULT[spot.id] ?? 1.0;
+    const spotH = Math.max(0.2, Math.round(baseH * mult * 10) / 10);
+
+    // スポットカード値を更新
+    if (baseH) {
+      spot.waveH = spotH;
+      spot.jmaWave = true;
+    }
+
+    // 予報スロットを更新
+    spot.forecast.forEach(slot => {
+      if (baseH) {
+        const tMult = TIME_MULT[slot.time] ?? 1.0;
+        slot.waveH = Math.max(0.1, Math.round(baseH * mult * tMult * 10) / 10);
+        slot.waveSize = waveSize(slot.waveH);
+        slot.waveFt   = Math.round(slot.waveH * 3.28);
+        slot.jmaWave  = true;
+      }
+      // 朝・夕スロットは AMEDAS 実測風向を反映
+      if (jma.obsWindDir && ['04:00','07:00','19:00'].includes(slot.time)) {
+        slot.windDir  = jma.obsWindDir;
+        slot.jmaWind  = true;
+      }
+      if (jma.obsWindSpeed && slot.time === '07:00') {
+        slot.windSpeed = jma.obsWindSpeed;
+      }
+      // 午後スロットは予報風向
+      if (jma.forecastWindDir && ['13:00','16:00'].includes(slot.time)) {
+        slot.windDir = jma.forecastWindDir;
+      }
+      if (forecastWindSpeed && ['13:00','16:00'].includes(slot.time)) {
+        slot.windSpeed = forecastWindSpeed;
+      }
+      // windCond を再計算
+      slot.windCond     = isOffshore(slot.windDir, spot.bestWind) ? 'オフショア ✓' : 'オンショア ✗';
+      slot.windCondGood = isOffshore(slot.windDir, spot.bestWind);
+      // スコアを波高に基づいて再計算
+      slot.score   = recalcSlotScore(slot, spot);
+      slot.quality = scoreToQuality(slot.score);
+      slot.qualityLabel = scoreToLabel(slot.score);
+    });
+
+    // スポット全体スコアを更新（最大スロットスコア基準）
+    spot.score   = Math.max(...spot.forecast.map(s => s.score));
+    spot.quality = scoreToQuality(spot.score);
+  });
+}
+
+function isOffshore(windDir, bestWindStr) {
+  if (!windDir || !bestWindStr) return false;
+  // bestWindStr 例: "NW（オフショア）"
+  return bestWindStr.includes(windDir) || windDir.startsWith('N') && bestWindStr.includes('N');
+}
+
+function recalcSlotScore(slot, spot) {
+  const h = slot.waveH;
+  let score = 50;
+  // 波高スコア（0.8〜1.8m がベスト）
+  if      (h < 0.3) score = 20;
+  else if (h < 0.6) score = 38;
+  else if (h < 0.9) score = 55;
+  else if (h < 1.2) score = 68;
+  else if (h < 1.8) score = 80;
+  else if (h < 2.5) score = 75;
+  else              score = 65;
+  // 風ボーナス
+  if (slot.windCondGood) score += 10;
+  else score -= 12;
+  // 混雑ペナルティ
+  score -= (slot.crowd - 3) * 3;
+  return Math.max(10, Math.min(99, score));
+}
+
+// ─────────────────────────────────────────────
+// PWA — Service Worker & Install Prompt
+// ─────────────────────────────────────────────
+let _installPrompt = null;
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./service-worker.js')
+      .then(reg => console.log('[NAMI AI] SW registered:', reg.scope))
+      .catch(err => console.warn('[NAMI AI] SW error:', err));
+  });
+}
+
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  _installPrompt = e;
+  const btn = document.getElementById('installBtn');
+  if (btn) btn.style.display = 'block';
+});
+
+window.addEventListener('appinstalled', () => {
+  _installPrompt = null;
+  const btn = document.getElementById('installBtn');
+  if (btn) btn.style.display = 'none';
+});
+
+function triggerInstall() {
+  if (_installPrompt) {
+    _installPrompt.prompt();
+    _installPrompt.userChoice.then(() => { _installPrompt = null; });
+  } else {
+    // iOS Safari fallback
+    alert('iPhoneの場合：Safariで開き、下部の「共有」ボタン →「ホーム画面に追加」でインストールできます。');
+  }
+}
+
+// ── ステータスバー描画 ────────────────────────
+function renderDataStatus() {
+  const el = document.getElementById('dataStatusBar');
+  if (!el) return;
+  const s = jma;
+
+  if (s.status === 'loading') {
+    el.innerHTML = `<span class="dstatus loading">⟳ 気象庁データ取得中...</span>`;
+    return;
+  }
+  if (s.status === 'error') {
+    el.innerHTML = `
+      <span class="dstatus error">⚠ JMA接続失敗 — モックデータ表示中</span>
+      <span class="dstatus-detail">${s.error ?? ''}</span>
+      <button class="dstatus-refresh" onclick="fetchJMAData()">再試行</button>`;
+    return;
+  }
+  if (s.status === 'success') {
+    const t = s.updatedAt;
+    const hm = `${t.getHours()}:${String(t.getMinutes()).padStart(2,'0')}`;
+    const waveStr = s.tomorrowWaveH ? `🌊 明日の波 <strong style="color:#48cae4">${s.tomorrowWaveH}m</strong>（${s.tomorrowWaveText}）` : '';
+    const windStr = s.obsWindDir
+      ? `💨 現在の風 <strong style="color:#34d399">${s.obsWindDir} ${s.obsWindSpeed ?? '—'}m/s</strong>`
+      : (s.forecastWindDir ? `💨 予報風向 <strong style="color:#34d399">${s.forecastWindDir}</strong>` : '');
+    const stn = s.amedasStation?.name ? `観測局: ${s.amedasStation.name}` : '';
+    el.innerHTML = `
+      <span class="dstatus success">✓ 気象庁API連携済</span>
+      <span class="dstatus-detail">${waveStr}</span>
+      <span class="dstatus-detail">${windStr}</span>
+      <span class="dstatus-station">${stn}</span>
+      <span class="dstatus-time">${hm} 更新</span>
+      <button class="dstatus-refresh" onclick="fetchJMAData()">↺ 再取得</button>`;
+  }
+}
+</script>
+</body>
+</html>

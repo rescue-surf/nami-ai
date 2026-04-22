@@ -1,0 +1,41 @@
+{
+  "name": "NAMI AI — 湘南サーフ波予報",
+  "short_name": "NAMI AI",
+  "description": "AIと気象庁データで湘南の波を予測するサーファー向けアプリ",
+  "start_url": "./nami_ai.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#08121f",
+  "theme_color": "#00b4d8",
+  "orientation": "portrait-primary",
+  "lang": "ja",
+  "categories": ["weather", "sports", "lifestyle"],
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "鵠沼の波を見る",
+      "short_name": "鵠沼",
+      "url": "./nami_ai.html#kugenuma",
+      "icons": [{ "src": "icon.svg", "sizes": "any" }]
+    },
+    {
+      "name": "辻堂の波を見る",
+      "short_name": "辻堂",
+      "url": "./nami_ai.html#tsujido",
+      "icons": [{ "src": "icon.svg", "sizes": "any" }]
+    }
+  ]
+}
